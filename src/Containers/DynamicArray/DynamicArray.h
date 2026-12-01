@@ -95,21 +95,21 @@ typedef struct S_CSC_DynamicArray
 /* If the element type is not a POD type, the elements must implement the same IContainer interface for resource management. */
 /* In such a use case (nested IContainer type) you must pass a pointer of the IContainer virtual table, which the elements will use. */
 /* This allows the container to perform runtime type checking for non-POD types. */
-CSC_STATUS CSCMETHOD CSC_DynamicArrayInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray *CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
+CSC_STATUS CSCMETHOD CSC_DynamicArrayInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
 /* Initialization method, which instantiates a DynamicArray instance as a container with numOfElements amount of elements. */
 /* All the elements are initialized to the default value, which is an optional parameter for POD types. */
 /* For POD types, passing a null pointer for the default value will result in the corresponding memory being zeroed. */
 /* For nested IContainer elements, passing a valid, initialized default value is mandatory, the same applies to the nested IContainer virtual table pointer parameter. */
-CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeWithSize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
+CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeSize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
 /* Copy initialization method, which will perform a deep copy on the source object parameter. */
 /* This method will make the initialized object use the same IAllocator interface as the source object. */
 /* If this behaviour is not desired, you should consider using the basic initialization with the preferred IAllocator, and perform a copy with CSC_DynamicArrayCopy to preserve the IAllocator from initialization. */
-CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeWithCopy(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc);
+CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeCopy(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc);
 /* Initialization method, which instantiates a DynamicArray instance as a container with numOfElements amount of elements. */
 /* This method works similar to the size based initialization, with the difference that instead of passing a default value, you can pass an array of values to initialize the elements. */
 /* Again it is possible to pass a null pointer for the pElements parameter for POD types, but for nested IContainer types supplying an array of numOfElements of initialized, valid objects is mandatory. */
 /* Just like in the other initialization methods it is mandatory to supply the nested IContainer virtual table pointer for non-POD types. */
-CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeWithArray(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_PCVOID pElements, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
+CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeArray(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_PCVOID pElements, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
 
 /* Method used to resize the DynamicArray instance, which can either truncate or expand the amount of elements stored by the DynamicArray instance, or change the element capacity. */
 /* For POD types, the default element is optional, passing a null pointer will result in the new elements' memory being zeroed out. */

@@ -12,9 +12,9 @@ struct IVec3 {
 
 #define SIZE_T size_t
 
-void printVec(const CSC_DynamicArray *const pVec) {
+void printVec(const CSC_DynamicArray* const pVec) {
   SIZE_T iterator;
-  IVec3 *pElement;
+  IVec3* pElement;
 
   std::println("Printing vector contents:");
 
@@ -35,10 +35,10 @@ void printVec(const CSC_DynamicArray *const pVec) {
 }
 
 int main() {
-  const CSC_IAllocator *pAllocator = CSC_StandardAllocatorGetAllocator();
+  const CSC_IAllocator* pAllocator = CSC_StandardAllocatorGetAllocator();
   CSC_DynamicArray da;
   IVec3 vecBuffer;
-  IVec3 *pVecInArr;
+  IVec3* pVecInArr;
   SIZE_T iterator;
   const SIZE_T vecSize = (SIZE_T)15;
 
@@ -209,7 +209,7 @@ int main() {
 
   CSC_DynamicArrayDestroy(&da);
 
-  if (CSC_DynamicArrayInitializeWithSize(&da, sizeof(IVec3), (SIZE_T)200, &def,
+  if (CSC_DynamicArrayInitializeSize(&da, sizeof(IVec3), (SIZE_T)200, &def,
                                          pAllocator,
                                          nullptr) != CSC_STATUS_SUCCESS) {
     std::println("Failed to initialize with size!");

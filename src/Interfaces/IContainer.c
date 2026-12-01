@@ -30,27 +30,27 @@ CSC_STATUS CSCMETHOD CSC_IContainerDestroy(_Inout_ CSC_IContainer* CONST pThis)
 }
 
 
-CSC_STATUS CSCMETHOD CSC_IContainerCopy(_Inout_ CSC_IContainer* CONST pThis, _In_ CONST CSC_IContainer* CONST pOther)
+CSC_STATUS CSCMETHOD CSC_IContainerCopy(_Inout_ CSC_IContainer* CONST pThis, _In_ CONST CSC_IContainer* CONST pSrc)
 {
-    if (!pThis || !pThis->pIContainerVirtualTable || !pThis->pIContainerVirtualTable->pCopy || !pOther || pOther->pIContainerVirtualTable != pThis->pIContainerVirtualTable)
+    if (!pThis || !pThis->pIContainerVirtualTable || !pThis->pIContainerVirtualTable->pCopy || !pSrc || pSrc->pIContainerVirtualTable != pThis->pIContainerVirtualTable)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
     else
     {
-        return pThis->pIContainerVirtualTable->pCopy(pThis, pOther);
+        return pThis->pIContainerVirtualTable->pCopy(pThis, pSrc);
     }
 }
 
-CSC_STATUS CSCMETHOD CSC_IContainerMove(_Inout_ CSC_IContainer* CONST pThis, _Inout_ CSC_IContainer* CONST pOther)
+CSC_STATUS CSCMETHOD CSC_IContainerMove(_Inout_ CSC_IContainer* CONST pThis, _Inout_ CSC_IContainer* CONST pSrc)
 {
-    if (!pThis || !pThis->pIContainerVirtualTable || !pThis->pIContainerVirtualTable->pMove || !pOther || pOther->pIContainerVirtualTable != pThis->pIContainerVirtualTable)
+    if (!pThis || !pThis->pIContainerVirtualTable || !pThis->pIContainerVirtualTable->pMove || !pSrc || pSrc->pIContainerVirtualTable != pThis->pIContainerVirtualTable)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
     else
     {
-        return pThis->pIContainerVirtualTable->pMove(pThis, pOther);
+        return pThis->pIContainerVirtualTable->pMove(pThis, pSrc);
     }
 }
 

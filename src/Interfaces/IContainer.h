@@ -44,8 +44,8 @@ typedef CSC_STATUS(CSCMETHOD* CSC_P_I_CONTAINER_INIT)(_When_(return == CSC_STATU
 typedef CSC_STATUS(CSCMETHOD* CSC_P_I_CONTAINER_ERASE)(_Inout_ struct S_CSC_IContainer* CONST pThis);
 typedef CSC_STATUS(CSCMETHOD* CSC_P_I_CONTAINER_DESTROY)(_Inout_ struct S_CSC_IContainer* CONST pThis);
 
-typedef CSC_STATUS(CSCMETHOD* CSC_P_I_CONTAINER_COPY)(_Inout_ struct S_CSC_IContainer* CONST pThis, _In_ CONST struct S_CSC_IContainer* CONST pOther);
-typedef CSC_STATUS(CSCMETHOD* CSC_P_I_CONTAINER_MOVE)(_Inout_ struct S_CSC_IContainer* CONST pThis, _Inout_ struct S_CSC_IContainer* CONST pOther);
+typedef CSC_STATUS(CSCMETHOD* CSC_P_I_CONTAINER_COPY)(_Inout_ struct S_CSC_IContainer* CONST pThis, _In_ CONST struct S_CSC_IContainer* CONST pSrc);
+typedef CSC_STATUS(CSCMETHOD* CSC_P_I_CONTAINER_MOVE)(_Inout_ struct S_CSC_IContainer* CONST pThis, _Inout_ struct S_CSC_IContainer* CONST pSrc);
 
 typedef CSC_STATUS(CSCMETHOD* CSC_P_I_CONTAINER_INSERT_RANGE)(_Inout_ struct S_CSC_IContainer* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements);
 typedef CSC_STATUS(CSCMETHOD* CSC_P_I_CONTAINER_REMOVE_RANGE)(_Inout_ struct S_CSC_IContainer* CONST pThis, _In_ CONST CSC_SIZE_T removeIndex, _In_ CONST CSC_SIZE_T numOfElements);
@@ -109,10 +109,10 @@ CSC_STATUS CSCMETHOD CSC_IContainerErase(_Inout_ CSC_IContainer* CONST pThis);
 CSC_STATUS CSCMETHOD CSC_IContainerDestroy(_Inout_ CSC_IContainer* CONST pThis);
 
 /* Calls the underlying copy method to perform a deep copy of the container, for this the container must match which is checked by comparing the virtual tables of both container, those must match. */
-CSC_STATUS CSCMETHOD CSC_IContainerCopy(_Inout_ CSC_IContainer* CONST pThis, _In_ CONST CSC_IContainer* CONST pOther);
+CSC_STATUS CSCMETHOD CSC_IContainerCopy(_Inout_ CSC_IContainer* CONST pThis, _In_ CONST CSC_IContainer* CONST pSrc);
 /* Calls the underlying move method to move the contents from another container to the current container. */
 /* This does not destruct the source container, hence the source container might still contain unfreed resources. */
-CSC_STATUS CSCMETHOD CSC_IContainerMove(_Inout_ CSC_IContainer* CONST pThis, _Inout_ CSC_IContainer* CONST pOther);
+CSC_STATUS CSCMETHOD CSC_IContainerMove(_Inout_ CSC_IContainer* CONST pThis, _Inout_ CSC_IContainer* CONST pSrc);
 
 /* Calls the underlying method to perform an insertion of one or more elements. */
 /* In the case of multiple elements, the elements need to be stored in an array / contiguous memory. */
