@@ -153,6 +153,11 @@ CSC_STATUS CSCMETHOD CSC_LinkedListFill(_Inout_ CSC_LinkedList* CONST pThis, _In
 /* For POD types, the provided value parameter is optional, passing a null pointer will result in all of the elements' memory in the range being zeroed out. */
 /* For non-POD types, it is mandatory to provide a pointer to an initialized, valid object. */
 CSC_STATUS CSCMETHOD CSC_LinkedListFillRange(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T firstIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pValue);
+/* Method used to replace a sequential range of elements in the LinkedList instance to the values of a supplied array of elements. */
+/* If the specified range goes out of bounds, the method will fail. */
+/* For POD types, passing the pElements parameter is optional, when passing a null pointer the memory of the new elements will simply be zeroed out. */
+/* For non-POD types using the IContainer interface passing an array of initialized, valid elements is mandatory. */
+CSC_STATUS CSCMETHOD CSC_LinkedListReplaceRange(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T firstIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements);
 
 /* Method used to insert a single element into the LinkedList instance at the given index. */
 /* Supplying an index out of bounds results in a failure, however an index equal to the element count is also valid, which leads to insertion at the back of the list. */

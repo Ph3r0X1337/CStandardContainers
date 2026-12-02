@@ -78,7 +78,7 @@ static CONST CSC_AStringVirtualTable g_aStringVirtualTable =
 static CSC_STATUS CSCAPI CSC_AStringIsValidSequence(_In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence);
 
 static CSC_STATUS CSCMETHOD CSC_AStringInitializeSequenceImpl(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_PVOID pIAllocator, _In_ CONST CSC_BOOLEAN validate);
-static CSC_STATUS CSCMETHOD CSC_AStringZeroMemory(_Out_ CSC_DynamicArray* CONST pThis);
+static CSC_STATUS CSCMETHOD CSC_AStringZeroMemory(_Out_ CSC_AString* CONST pThis);
 static CSC_STATUS CSCMETHOD CSC_AStringAssignSequenceImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
 static CSC_STATUS CSCMETHOD CSC_AStringReplaceSequenceImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T replaceIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
 static CSC_STATUS CSCMETHOD CSC_AStringInsertSequenceImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
@@ -169,7 +169,7 @@ static CSC_STATUS CSCMETHOD CSC_AStringInitializeSequenceImpl(_When_(return == C
 
     if (validate)
     {
-        if (CSC_AStringIsValidSequence(pSequence, numOfElements) != CSC_STATUS_SUCCESS)
+        if (CSC_AStringIsValidSequence(numOfElements, pSequence) != CSC_STATUS_SUCCESS)
         {
             CSC_AStringDestroy(pThis);
             return CSC_STATUS_INVALID_PARAMETER;
@@ -224,4 +224,179 @@ CSC_STATUS CSCMETHOD CSC_AStringInitializeCopy(_When_(return == CSC_STATUS_SUCCE
     }
 
     return status;
+}
+
+
+CSC_STATUS CSCMETHOD CSC_AStringReserve(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements)
+{
+    CSC_SIZE_T arrayStringLength;
+    CSC_STATUS status = CSC_AStringIsValid(pThis, (CSC_BOOLEAN)FALSE);
+
+    if (status != CSC_STATUS_SUCCESS)
+    {
+        return status;
+    }
+
+    if (numOfElements > CSC_MAXIMUM_STRING_LENGTH_ANSI_STRING)
+    {
+        return CSC_STATUS_INVALID_PARAMETER;
+    }
+
+    status = CSC_DynamicArrayReserve(&pThis->stringData, numOfElements + (CSC_SIZE_T)1);
+
+    if (status == CSC_STATUS_SUCCESS)
+    {
+        if (pThis->cachedLength == CSC_STRING_INVALID_LENGTH)
+        {
+            arrayStringLength = CSC_DynamicArrayGetSize(&pThis->stringData) - (CSC_SIZE_T)1;
+            pThis->cachedLength = CSC_StringUtilsStrLenAnsiString((CONST CSC_CHAR*)CSC_DynamicArrayFront(&pThis->stringData), arrayStringLength, (CSC_BOOLEAN)TRUE);
+        }
+
+        if (pThis->pIIterator)
+        {
+            CSC_IIteratorUpdateIteration(pThis->pIIterator);
+        }
+    }
+
+    return status;
+}
+
+CSC_STATUS CSCMETHOD CSC_AStringShrinkToFit(_Inout_ CSC_AString* CONST pThis)
+{
+    CSC_SIZE_T arrayStringLength;
+    CSC_STATUS status = CSC_AStringIsValid(pThis, (CSC_BOOLEAN)FALSE);
+
+    if (status != CSC_STATUS_SUCCESS)
+    {
+        return status;
+    }
+
+    status = CSC_DynamicArrayShrinkToFit(&pThis->stringData);
+
+    if (status == CSC_STATUS_SUCCESS)
+    {
+        if (pThis->cachedLength == CSC_STRING_INVALID_LENGTH)
+        {
+            arrayStringLength = CSC_DynamicArrayGetSize(&pThis->stringData) - (CSC_SIZE_T)1;
+            pThis->cachedLength = CSC_StringUtilsStrLenAnsiString((CONST CSC_CHAR*)CSC_DynamicArrayFront(&pThis->stringData), arrayStringLength, (CSC_BOOLEAN)TRUE);
+        }
+
+        if (pThis->pIIterator)
+        {
+            CSC_IIteratorUpdateIteration(pThis->pIIterator);
+        }
+    }
+
+    return status;
+}
+
+CSC_STATUS CSCMETHOD CSC_AStringRepair(_Inout_ CSC_AString* CONST pThis)
+{
+    CSC_STATUS status;
+    CSC_SIZE_T initialArrayLength, length, arrayStringLength;
+    CONST CSC_CHAR nullTerminator = (CSC_CHAR)0;
+
+    if (!pThis || pThis->baseInterface.pIBaseInterfaceVirtualTable != &g_aStringVirtualTable.baseInterfaceVTable || pThis->containerInterface.pIContainerVirtualTable != &g_aStringVirtualTable.containerInterfaceVTable || pThis->iterableInterface.pIIterableVirtualTable != &g_aStringVirtualTable.iterableInterfaceVTable || CSC_DynamicArrayGetElementSize(&pThis->stringData) != sizeof(CSC_CHAR))
+    {
+        return CSC_STATUS_INVALID_PARAMETER;
+    }
+
+    initialArrayLength = CSC_DynamicArrayGetSize(&pThis->stringData);
+
+    if (!initialArrayLength || initialArrayLength - (CSC_SIZE_T)1 > CSC_MAXIMUM_STRING_LENGTH_ANSI_STRING)
+    {
+        if (initialArrayLength)
+        {
+            status = CSC_DynamicArrayErase(&pThis->stringData);
+
+            if (status != CSC_STATUS_SUCCESS)
+            {
+                pThis->cachedLength = CSC_STRING_INVALID_LENGTH;
+
+                if (pThis->pIIterator)
+                {
+                    CSC_IIteratorInvalidateIteration(pThis->pIIterator);
+                }
+
+                return status;
+            }
+        }
+
+        status = CSC_DynamicArrayPushElement(&pThis->stringData, (CSC_PCVOID)&nullTerminator);
+        pThis->cachedLength = (status == CSC_STATUS_SUCCESS) ? (CSC_SIZE_T)0 : CSC_STRING_INVALID_LENGTH;
+
+        if (pThis->pIIterator)
+        {
+            CSC_IIteratorInvalidateIteration(pThis->pIIterator);
+        }
+
+        return status;
+    }
+
+    arrayStringLength = initialArrayLength - (CSC_SIZE_T)1;
+    length = CSC_StringUtilsStrLenAnsiString((CONST CSC_CHAR*)CSC_DynamicArrayFront(&pThis->stringData), arrayStringLength, (CSC_BOOLEAN)TRUE);
+
+    switch (length)
+    {
+        case arrayStringLength:
+        {
+            pThis->cachedLength = length;
+
+            return CSC_STATUS_SUCCESS;
+        }
+
+        case CSC_STRING_INVALID_LENGTH:
+        {
+            if (arrayStringLength == CSC_MAXIMUM_STRING_LENGTH_ANSI_STRING)
+            {
+                status = CSC_DynamicArrayReplaceRange(&pThis->stringData, arrayStringLength, (CSC_SIZE_T)1, (CSC_PCVOID)&nullTerminator);
+                pThis->cachedLength = (status == CSC_STATUS_SUCCESS) ? arrayStringLength : CSC_STRING_INVALID_LENGTH;
+            }
+            else
+            {
+                status = CSC_DynamicArrayPushElement(&pThis->stringData, (CSC_PCVOID)&nullTerminator);
+                pThis->cachedLength = (status == CSC_STATUS_SUCCESS) ? initialArrayLength : CSC_STRING_INVALID_LENGTH;
+            }
+
+            if (pThis->pIIterator)
+            {
+                CSC_IIteratorInvalidateIteration(pThis->pIIterator);
+            }
+
+            return status;
+        }
+
+        default:
+        {
+            if (length > arrayStringLength)
+            {
+                break;
+            }
+
+            status = CSC_DynamicArrayResize(&pThis->stringData, length + (CSC_SIZE_T)1);
+
+            if (status == CSC_STATUS_SUCCESS)
+            {
+                pThis->cachedLength = length;
+
+                if (pThis->pIIterator)
+                {
+                    CSC_IIteratorUpdateIteration(pThis->pIIterator);
+                }
+            }
+            else
+            {
+                pThis->cachedLength = CSC_STRING_INVALID_LENGTH;
+
+                if (pThis->pIIterator)
+                {
+                    CSC_IIteratorInvalidateIteration(pThis->pIIterator);
+                }
+            }
+
+            return status;
+        }
+    }
+
+    return CSC_STATUS_GENERAL_FAILURE;
 }

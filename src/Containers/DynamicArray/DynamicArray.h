@@ -189,6 +189,11 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayFill(_Inout_ CSC_DynamicArray* CONST pThis,
 /* For POD types, the provided value parameter is optional, passing a null pointer will result in all of the elements' memory in the range being zeroed out. */
 /* For non-POD types, it is mandatory to provide a pointer to an initialized, valid object. */
 CSC_STATUS CSCMETHOD CSC_DynamicArrayFillRange(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T firstIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pValue);
+/* Method used to replace a sequential range of elements in the DynamicArray instance to the values of a supplied array of elements. */
+/* If the specified range goes out of bounds, the method will fail. */
+/* For POD types, passing the pElements parameter is optional, when passing a null pointer the memory of the new elements will simply be zeroed out. */
+/* For non-POD types using the IContainer interface passing an array of initialized, valid elements is mandatory. */
+CSC_STATUS CSCMETHOD CSC_DynamicArrayReplaceRange(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T firstIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements);
 
 /* Method used to create a copy of another DynamicArray instance, keeps the IAllocator but copies everything else from the source object, including the type metadata. */
 CSC_STATUS CSCMETHOD CSC_DynamicArrayCopy(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc);
