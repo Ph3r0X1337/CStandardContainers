@@ -78,7 +78,7 @@ static CONST CSC_AStringVirtualTable g_aStringVirtualTable =
 
 static CSC_STATUS CSCAPI CSC_AStringIsValidSequence(_In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence);
 
-static CSC_STATUS CSCMETHOD CSC_AStringInitializeSequenceImpl(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_PVOID pIAllocator, _In_ CONST CSC_BOOLEAN validate);
+static CSC_STATUS CSCMETHOD CSC_AStringInitializeSequenceImpl(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_ CONST CSC_BOOLEAN validate);
 static CSC_STATUS CSCMETHOD CSC_AStringZeroMemory(_Out_ CSC_AString* CONST pThis);
 static CSC_STATUS CSCMETHOD CSC_AStringAssignSequenceImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
 static CSC_STATUS CSCMETHOD CSC_AStringReplaceSequenceImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T replaceIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
@@ -153,7 +153,7 @@ CSC_STATUS CSCMETHOD CSC_AStringInitialize(_When_(return == CSC_STATUS_SUCCESS, 
     return CSC_STATUS_SUCCESS;
 }
 
-static CSC_STATUS CSCMETHOD CSC_AStringInitializeSequenceImpl(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_PVOID pIAllocator, _In_ CONST CSC_BOOLEAN validate)
+static CSC_STATUS CSCMETHOD CSC_AStringInitializeSequenceImpl(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_ CONST CSC_BOOLEAN validate)
 {
     CSC_STATUS status = CSC_AStringInitialize(pThis, pIAllocator);
 
@@ -598,7 +598,14 @@ CSC_STATUS CSCMETHOD CSC_AStringFillRange(_Inout_ CSC_AString* CONST pThis, _In_
     }
     else
     {
-        return CSC_MemoryUtilsSetMemory(CSC_DynamicArrayAccessElement(&pThis->stringData, firstIndex), (CSC_BYTE)value, numOfElements);
+        if (sizeof(CSC_CHAR) != (CSC_SIZE_T)1)
+        {
+            return CSC_MemoryUtilsSetArrayValue(CSC_DynamicArrayAccessElement(&pThis->stringData, firstIndex), (CSC_PCVOID)&value, sizeof(CSC_CHAR), numOfElements);
+        }
+        else
+        {
+            return CSC_MemoryUtilsSetMemory(CSC_DynamicArrayAccessElement(&pThis->stringData, firstIndex), (CSC_BYTE)value, numOfElements);
+        }
     }
 }
 
@@ -618,7 +625,7 @@ static CSC_STATUS CSCMETHOD CSC_AStringReplaceSequenceImpl(_Inout_ CSC_AString* 
     }
     else
     {
-        return CSC_MemoryUtilsCopyMemory(CSC_DynamicArrayAccessElement(&pThis->stringData, replaceIndex), (CSC_PCVOID)pSequence, numOfElements);
+        return CSC_MemoryUtilsCopyMemory(CSC_DynamicArrayAccessElement(&pThis->stringData, replaceIndex), (CSC_PCVOID)pSequence, numOfElements * sizeof(CSC_CHAR));
     }
 }
 
@@ -671,12 +678,12 @@ static CSC_STATUS CSCMETHOD CSC_AStringInsertSequenceImpl(_Inout_ CSC_AString* C
         return CSC_STATUS_SUCCESS;
     }
 
-    if (validate && CSC_AStringIsValidSequence(pSequence, numOfElements) != CSC_STATUS_SUCCESS)
+    if (validate && CSC_AStringIsValidSequence(numOfElements, pSequence) != CSC_STATUS_SUCCESS)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
 
-    status = CSC_DynamicArrayInsertRange(&pThis->stringData, insertIndex, (CSC_PCVOID)pSequence, numOfElements);
+    status = CSC_DynamicArrayInsertRange(&pThis->stringData, insertIndex, numOfElements, (CSC_PCVOID)pSequence);
 
     if (status == CSC_STATUS_SUCCESS && pThis->pIIterator)
     {
@@ -917,7 +924,7 @@ static CSC_SIZE_T CSCMETHOD CSC_AStringFindSequenceImpl(_In_ CONST CSC_AString* 
     CONST CSC_CHAR* pCompareBase;
     CONST CSC_SIZE_T length = CSC_AStringGetLength(pThis);
 
-    if (length == CSC_STRING_INVALID_LENGTH || (!length && numOfElements) || (length && !numOfElements) || numOfElements > length || (validate && CSC_AStringIsValidSequence(pSequence, numOfElements) != CSC_STATUS_SUCCESS))
+    if (length == CSC_STRING_INVALID_LENGTH || (!length && numOfElements) || (length && !numOfElements) || numOfElements > length || (validate && CSC_AStringIsValidSequence(numOfElements, pSequence) != CSC_STATUS_SUCCESS))
     {
         return CSC_STRING_INVALID_INDEX;
     }
@@ -928,7 +935,7 @@ static CSC_SIZE_T CSCMETHOD CSC_AStringFindSequenceImpl(_In_ CONST CSC_AString* 
     {
         if (reverseDir)
         {
-            status = CSC_MemoryUtilsCompareMemory((CSC_PCVOID)&pCompareBase[length - numOfElements - iterator], (CSC_PCVOID)pSequence, numOfElements);
+            status = CSC_MemoryUtilsCompareMemory((CSC_PCVOID)&pCompareBase[length - numOfElements - iterator], (CSC_PCVOID)pSequence, numOfElements * sizeof(CSC_CHAR));
 
             if (status == CSC_STATUS_SUCCESS)
             {
@@ -937,7 +944,7 @@ static CSC_SIZE_T CSCMETHOD CSC_AStringFindSequenceImpl(_In_ CONST CSC_AString* 
         }
         else
         {
-            status = CSC_MemoryUtilsCompareMemory((CSC_PCVOID)&pCompareBase[iterator], (CSC_PCVOID)pSequence, numOfElements);
+            status = CSC_MemoryUtilsCompareMemory((CSC_PCVOID)&pCompareBase[iterator], (CSC_PCVOID)pSequence, numOfElements * sizeof(CSC_CHAR));
 
             if (status == CSC_STATUS_SUCCESS)
             {
