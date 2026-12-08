@@ -480,7 +480,6 @@ CSC_STATUS CSCMETHOD CSC_AStringAssignCString(_Inout_ CSC_AString* CONST pThis, 
 
 CSC_STATUS CSCMETHOD CSC_AStringCopy(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_AString* CONST pSrc)
 {
-    CSC_SIZE_T lengthBuffer;
     CSC_STATUS status = CSC_AStringIsValid(pThis, (CSC_BOOLEAN)FALSE);
 
     if (status != CSC_STATUS_SUCCESS)
@@ -668,7 +667,7 @@ static CSC_STATUS CSCMETHOD CSC_AStringInsertSequenceImpl(_Inout_ CSC_AString* C
     CSC_STATUS status;
     CONST CSC_SIZE_T length = CSC_AStringGetLength(pThis);
 
-    if (length == CSC_STRING_INVALID_LENGTH || insertIndex > length || length + numOfElements > CSC_MAXIMUM_STRING_LENGTH_ANSI_STRING)
+    if (length == CSC_STRING_INVALID_LENGTH || insertIndex > length || numOfElements > CSC_MAXIMUM_STRING_LENGTH_ANSI_STRING - length)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
@@ -839,7 +838,7 @@ CSC_STATUS CSCMETHOD CSC_AStringRemoveRange(_Inout_ CSC_AString* CONST pThis, _I
     CSC_STATUS status;
     CSC_SIZE_T length = CSC_AStringGetLength(pThis);
 
-    if (length == CSC_STRING_INVALID_LENGTH || numOfElements > length - removeIndex)
+    if (length == CSC_STRING_INVALID_LENGTH || removeIndex >= length || numOfElements > length - removeIndex)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
