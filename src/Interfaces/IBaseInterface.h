@@ -55,7 +55,7 @@ CONST CSC_IBaseInterfaceVirtualTable* CSC_IBaseInterfaceGetVTable(_In_ CONST CSC
 CSC_PCVOID CSCMETHOD CSC_IBaseInterfaceGetInterface(_In_ CONST CSC_IBaseInterface* CONST pThis, _In_ CONST EBaseInterfaceType interfaceType);
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

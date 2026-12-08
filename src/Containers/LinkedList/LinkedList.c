@@ -1906,8 +1906,10 @@ CSC_STATUS CSCMETHOD CSC_LinkedListPushElement(_Inout_ CSC_LinkedList* CONST pTh
     {
         return status;
     }
-
-    return CSC_LinkedListInsertRangeImpl(pThis, pThis->elementCount, (CSC_SIZE_T)1, pValue);
+    else
+    {
+        return CSC_LinkedListInsertRangeImpl(pThis, pThis->elementCount, (CSC_SIZE_T)1, pValue);
+    }
 }
 
 CSC_STATUS CSCMETHOD CSC_LinkedListPushFront(_Inout_ CSC_LinkedList* CONST pThis, _In_opt_ CONST CSC_PCVOID pValue)
@@ -1918,8 +1920,10 @@ CSC_STATUS CSCMETHOD CSC_LinkedListPushFront(_Inout_ CSC_LinkedList* CONST pThis
     {
         return status;
     }
-
-    return CSC_LinkedListInsertRangeImpl(pThis, (CSC_SIZE_T)0, (CSC_SIZE_T)1, pValue);
+    else
+    {
+        return CSC_LinkedListInsertRangeImpl(pThis, (CSC_SIZE_T)0, (CSC_SIZE_T)1, pValue);
+    }
 }
 
 CSC_STATUS CSCMETHOD CSC_LinkedListPopElement(_Inout_ CSC_LinkedList* CONST pThis, _When_(return == CSC_STATUS_SUCCESS, _Out_opt_) CONST CSC_PVOID pValue)
@@ -2064,8 +2068,10 @@ static CSC_STATUS CSCMETHOD CSC_LinkedListPopImpl(_Inout_ CSC_LinkedList* CONST 
 
         return CSC_STATUS_SUCCESS;
     }
-    
-    return CSC_LinkedListRemoveRangeImpl(pThis, removeIndex, (CSC_SIZE_T)1);
+    else
+    {
+        return CSC_LinkedListRemoveRangeImpl(pThis, removeIndex, (CSC_SIZE_T)1);
+    }
 }
 
 
@@ -2077,8 +2083,10 @@ CSC_STATUS CSCMETHOD CSC_LinkedListAppendCopy(_Inout_ CSC_LinkedList* CONST pThi
     {
         return status;
     }
-
-    return CSC_LinkedListInsertListCopyImpl(pThis, pThis->elementCount, pSrc);
+    else
+    {
+        return CSC_LinkedListInsertListCopyImpl(pThis, pThis->elementCount, pSrc);
+    }
 }
 
 CSC_STATUS CSCMETHOD CSC_LinkedListAppendMove(_Inout_ CSC_LinkedList* CONST pThis, _Inout_ CSC_LinkedList* CONST pSrc)
@@ -2089,8 +2097,10 @@ CSC_STATUS CSCMETHOD CSC_LinkedListAppendMove(_Inout_ CSC_LinkedList* CONST pThi
     {
         return status;
     }
-
-    return CSC_LinkedListInsertMove(pThis, pThis->elementCount, pSrc);
+    else
+    {
+        return CSC_LinkedListInsertMove(pThis, pThis->elementCount, pSrc);
+    }
 }
 
 

@@ -17,7 +17,7 @@ CSC_SIZE_T CSCAPI CSC_StringUtilsStrLenAnsiString(_In_ CONST CSC_CHAR* CONST pCS
 
     for (iterator = (CSC_SIZE_T)0; ((requireNullTerminator) ? iterator <= maxChars : iterator < maxChars); ++iterator)
     {
-        if (!pCStr[iterator])
+        if (pCStr[iterator] == CSC_STRING_NULL_TERMINATOR)
         {
             break;
         }
@@ -43,7 +43,7 @@ CSC_SIZE_T CSCAPI CSC_StringUtilsStrLenWideString(_In_ CONST CSC_WCHAR* CONST pC
 
     for (iterator = (CSC_SIZE_T)0; ((requireNullTerminator) ? iterator <= maxCodePoints : iterator < maxCodePoints); ++iterator, ++pCurrCodePoint)
     {
-        if (!*pCurrCodePoint)
+        if (*pCurrCodePoint == CSC_STRING_NULL_TERMINATOR)
         {
             break;
         }
@@ -85,7 +85,7 @@ CSC_SIZE_T CSCAPI CSC_StringUtilsStrWideCharLenWideString(_In_ CONST CSC_WCHAR* 
 
     for (iterator = (CSC_SIZE_T)0, codePointLength = (CSC_SIZE_T)0; ((requireNullTerminator) ? iterator <= maxChars : iterator < maxChars); ++iterator, ++codePointLength)
     {
-        if (!pCStr[iterator])
+        if (pCStr[iterator] == CSC_STRING_NULL_TERMINATOR)
         {
             break;
         }

@@ -25,7 +25,7 @@ typedef struct S_CSC_WString
 } CSC_WString;
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

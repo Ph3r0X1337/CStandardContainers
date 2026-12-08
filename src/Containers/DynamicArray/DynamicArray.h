@@ -315,7 +315,7 @@ CONST CSC_IContainerVirtualTable* CSCMETHOD CSC_DynamicArrayGetNestedContainerVT
 CONST CSC_IContainerVirtualTable* CSCAPI CSC_DynamicArrayGetIContainerVTable();
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

@@ -331,7 +331,7 @@ CONST CSC_IContainerVirtualTable* CSCMETHOD CSC_LinkedListGetNestedContainerVTab
 CONST CSC_IContainerVirtualTable* CSCAPI CSC_LinkedListGetIContainerVTable();
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

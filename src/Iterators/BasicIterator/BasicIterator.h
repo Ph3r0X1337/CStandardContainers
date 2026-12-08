@@ -128,7 +128,7 @@ CSC_BOOLEAN CSCMETHOD CSC_BasicIteratorIsRegistered(_In_ CONST CSC_BasicIterator
 CSC_BOOLEAN CSCMETHOD CSC_BasicIteratorIsIterationValid(_In_ CONST CSC_BasicIterator* CONST pThis);
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

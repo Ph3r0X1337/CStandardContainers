@@ -13,7 +13,7 @@ Most objects in the CSC library require an allocator, which will call into the g
 Hence all of the methods must be implemented, especially the Alloc method, which is almost exclusively used for internal allocations.
 
 If such a primitive does not exist for a given allocator, it can be easily implemented through combining a basic allocation primitive with the MemoryUtilsZeroMemory function.
-Implemented allocators are expected to allocate memory on at least 16-Bit alignment. 
+Implemented allocators are expected to allocate memory on at least 16-Byte alignment. 
 */
 
 /* Include the current configuration of the library containing various type definitions and other things. */
@@ -77,7 +77,7 @@ CSC_STATUS CSCMETHOD CSC_IAllocatorFree(_In_ CONST CSC_IAllocator* CONST pThis, 
 CSC_BOOLEAN CSCMETHOD CSC_IAllocatorIsUsable(_In_ CONST CSC_IAllocator* CONST pThis);
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

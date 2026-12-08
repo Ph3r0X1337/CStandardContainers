@@ -74,7 +74,7 @@ CSC_STATUS CSCMETHOD CSC_IIteratorOnRemoval(_Inout_ CSC_IIterator* CONST pThis, 
 CSC_STATUS CSCMETHOD CSC_IIteratorOnDestruction(_Inout_ CSC_IIterator* CONST pThis);
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

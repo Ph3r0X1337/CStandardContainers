@@ -30,6 +30,9 @@ must be converted to the native endianness before utilizing the functions provid
 #define CSC_STRING_INVALID_LENGTH (CSC_SIZE_T)-1
 #define CSC_STRING_INVALID_INDEX CSC_STRING_INVALID_LENGTH
 
+/* Definition of the null terminator for C-style strings managed by the library. */
+#define CSC_STRING_NULL_TERMINATOR (CSC_CHAR)'\0'
+
 /* Definition of maximum string length for ANSI strings and UTF-16 strings as well as the maximum amount of code units for UTF-16 strings based on the data bus address width. */
 /* Architectures with an address width of 32 bits or more share the same restrictions in maximum size. */
 #if CSC_ADDRESS_BUS_WIDTH_DATA < CSC_ADDRESS_BUS_WIDTH_DATA_32BIT
@@ -83,7 +86,7 @@ CSC_BOOLEAN CSCAPI CSC_StringUtilsIsSurrogatePair(_In_ CONST CSC_WCHAR leading, 
 CSC_CodePointType CSCAPI CSC_StringUtilsGetCodePointType(_In_ CONST CSC_WCHAR wChar);
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

@@ -201,8 +201,10 @@ static CSC_SIZE_T CSCAPI CSC_DynamicArrayCalculatePushSize(_In_ CONST CSC_Dynami
     {
         return pDynamicArray->reservedSpace;
     }
-
-    return CSC_DynamicArrayCalculateRequestResize(pDynamicArray, pDynamicArray->elementCount + (CSC_SIZE_T)1, (CSC_BOOLEAN)TRUE);
+    else
+    {
+        return CSC_DynamicArrayCalculateRequestResize(pDynamicArray, pDynamicArray->elementCount + (CSC_SIZE_T)1, (CSC_BOOLEAN)TRUE);
+    }
 }
 
 static CSC_SIZE_T CSCAPI CSC_DynamicArrayCalculatePopSize(_In_ CONST CSC_DynamicArray* CONST pDynamicArray)
@@ -2002,8 +2004,10 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertCopy(_Inout_ CSC_DynamicArray* CONST 
         {
             return CSC_STATUS_INVALID_PARAMETER;
         }
-
-        return ((pSrc->elementCount) ? CSC_DynamicArrayInsertRange(pThis, insertIndex, pSrc->elementCount, pSrc->pData) : CSC_STATUS_SUCCESS);
+        else
+        {
+            return ((pSrc->elementCount) ? CSC_DynamicArrayInsertRange(pThis, insertIndex, pSrc->elementCount, pSrc->pData) : CSC_STATUS_SUCCESS);
+        }
     }
 }
 
@@ -2020,10 +2024,11 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertMove(_Inout_ CSC_DynamicArray* CONST 
     {
         return CSC_STATUS_SUCCESS;
     }
-
-    CSC_DynamicArrayErase(pSrc);
-
-    return CSC_STATUS_SUCCESS;
+    else
+    {
+        CSC_DynamicArrayErase(pSrc);
+        return CSC_STATUS_SUCCESS;
+    }
 }
 
 CSC_STATUS CSCMETHOD CSC_DynamicArrayAppendCopy(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc)
@@ -2053,10 +2058,11 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayAppendMove(_Inout_ CSC_DynamicArray* CONST 
     {
         return CSC_STATUS_SUCCESS;
     }
-
-    CSC_DynamicArrayErase(pSrc);
-
-    return CSC_STATUS_SUCCESS;
+    else
+    {
+        CSC_DynamicArrayErase(pSrc);
+        return CSC_STATUS_SUCCESS;
+    }
 }
 
 static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements, _In_ CONST CSC_BOOLEAN useInitReserve)

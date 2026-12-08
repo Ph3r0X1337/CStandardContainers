@@ -147,7 +147,7 @@ CSC_IAllocator* CSCMETHOD CSC_IContainerGetIAllocator(_In_ CONST CSC_IContainer*
 CONST CSC_IContainerVirtualTable* CSCMETHOD CSC_IContainerGetNestedContainerVTable(_In_ CONST CSC_IContainer* CONST pThis);
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

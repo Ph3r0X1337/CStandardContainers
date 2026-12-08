@@ -14,14 +14,13 @@ Description:
 #include "../DynamicArray/DynamicArray.h"
 
 /* Definition of AString type. */
-typedef struct S_CSC_AString 
+typedef struct S_CSC_AString
 {
     CSC_IBaseInterface baseInterface;
     CSC_IContainer containerInterface;
     CSC_IIterable iterableInterface;
     CSC_IIterator* pIIterator;
     CSC_DynamicArray stringData;
-    CSC_SIZE_T cachedLength;
 } CSC_AString;
 
 CSC_STATUS CSCMETHOD CSC_AStringInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_AString* CONST pThis, _In_ CONST CSC_IAllocator* CONST pIAllocator);
@@ -36,37 +35,29 @@ CSC_STATUS CSCMETHOD CSC_AStringRepair(_Inout_ CSC_AString* CONST pThis);
 CSC_STATUS CSCMETHOD CSC_AStringDestroy(_Inout_ CSC_AString* CONST pThis);
 CSC_STATUS CSCMETHOD CSC_AStringErase(_Inout_ CSC_AString* CONST pThis);
 
-CSC_STATUS CSCMETHOD CSC_AStringPrepareForIndexing(_Inout_ CSC_AString* CONST pThis);
-CSC_CHAR* CSCMETHOD CSC_AStringAccessElement(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T index);
-CSC_CHAR* CSCMETHOD CSC_AStringLazyAccessElement(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T index);
+CSC_CHAR* CSCMETHOD CSC_AStringAccessElement(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T index);
 
 CSC_STATUS CSCMETHOD CSC_AStringAssignSequence(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence);
-//CSC_STATUS CSCMETHOD CSC_AStringLazyAssignSequence(CSC_AString* CONST pThis, CONST CSC_SIZE_T numOfElements, CONST CSC_CHAR* CONST pSequence);
 CSC_STATUS CSCMETHOD CSC_AStringAssignCString(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_CHAR* CONST pCStr);
 CSC_STATUS CSCMETHOD CSC_AStringCopy(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_AString* CONST pSrc);
 CSC_STATUS CSCMETHOD CSC_AStringMove(_Inout_ CSC_AString* CONST pThis, _Inout_ CSC_AString* CONST pSrc);
 
 CSC_STATUS CSCMETHOD CSC_AStringFill(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR value);
 CSC_STATUS CSCMETHOD CSC_AStringFillRange(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T firstIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR value);
-//CSC_STATUS CSCMETHOD CSC_AStringLazyFillRange(CSC_AString* CONST pThis, CONST CSC_SIZE_T firstIndex, CONST CSC_SIZE_T lastIndex, CONST CSC_CHAR value);
 
 CSC_STATUS CSCMETHOD CSC_AStringReplaceSequence(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T replaceIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence);
-//CSC_STATUS CSCMETHOD CSC_AStringLazyReplaceSequence(CSC_AString* CONST pThis, CONST CSC_SIZE_T replaceIndex, CONST CSC_SIZE_T numOfElements, CONST CSC_CHAR* CONST pSequence);
 CSC_STATUS CSCMETHOD CSC_AStringReplaceCString(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T replaceIndex, _In_ CONST CSC_CHAR* CONST pCStr);
 CSC_STATUS CSCMETHOD CSC_AStringReplaceString(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T replaceIndex, _In_ CONST CSC_AString* CONST pSrc);
 
 CSC_STATUS CSCMETHOD CSC_AStringInsertSequence(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence);
-//CSC_STATUS CSCMETHOD CSC_AStringLazyInsertSequence(CSC_AString* CONST pThis, CONST CSC_SIZE_T insertIndex, CONST CSC_SIZE_T numOfElements, CONST CSC_CHAR* CONST pSequence);
 CSC_STATUS CSCMETHOD CSC_AStringInsertCString(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_CHAR* CONST pCStr);
 CSC_STATUS CSCMETHOD CSC_AStringInsertString(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_AString* CONST pSrc);
 
 CSC_STATUS CSCMETHOD CSC_AStringAppendSequence(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence);
-//CSC_STATUS CSCMETHOD CSC_AStringLazyAppendSequence(CSC_AString* CONST pThis, CONST CSC_SIZE_T numOfElements, CONST CSC_CHAR* CONST pSequence);
 CSC_STATUS CSCMETHOD CSC_AStringAppendCString(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_CHAR* CONST pCStr);
 CSC_STATUS CSCMETHOD CSC_AStringAppendString(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_AString* CONST pSrc);
 
 CSC_STATUS CSCMETHOD CSC_AStringPrependSequence(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence);
-//CSC_STATUS CSCMETHOD CSC_AStringLazyPrependSequence(CSC_AString* CONST pThis, CONST CSC_SIZE_T numOfElements, CONST CSC_CHAR* CONST pSequence);
 CSC_STATUS CSCMETHOD CSC_AStringPrependCString(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_CHAR* CONST pCStr);
 CSC_STATUS CSCMETHOD CSC_AStringPrependString(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_AString* CONST pSrc);
 
@@ -112,7 +103,7 @@ CSC_SIZE_T CSCMETHOD CSC_AStringGetMaxLength(_In_ CONST CSC_AString* CONST pThis
 CSC_PVOID CSCMETHOD CSC_AStringGetAllocator(_In_ CONST CSC_AString* CONST pThis);
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

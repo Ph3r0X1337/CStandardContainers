@@ -93,7 +93,7 @@ CSC_SIZE_T CSCMETHOD CSC_IIterableGetElementCount(_In_ CONST CSC_IIterable* CONS
 CSC_SIZE_T CSCMETHOD CSC_IIterableGetElementSize(_In_ CONST CSC_IIterable* CONST pThis);
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif
