@@ -347,7 +347,7 @@ CSC_STATUS CSCMETHOD CSC_AStringRepair(_Inout_ CSC_AString* CONST pThis)
         {
             if (status == CSC_STATUS_SUCCESS)
             {
-                CSC_IIteratorUpdateIteration(pThis->pIIterator);
+                CSC_IIteratorOnRemoval(pThis->pIIterator, length, arrayStringLength - length, length);
             }
             else
             {
@@ -624,6 +624,11 @@ static CSC_STATUS CSCMETHOD CSC_AStringReplaceSequenceImpl(_Inout_ CSC_AString* 
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
+
+    if (!numOfElements)
+    {
+        return CSC_STATUS_SUCCESS;
+    }
     else
     {
         return CSC_MemoryUtilsCopyMemory(CSC_DynamicArrayAccessElement(&pThis->stringData, replaceIndex), (CSC_PCVOID)pSequence, numOfElements * (CSC_SIZE_T)sizeof(CSC_CHAR));
@@ -784,7 +789,7 @@ CSC_STATUS CSCMETHOD CSC_AStringPrependString(_Inout_ CSC_AString* CONST pThis, 
 
 CSC_STATUS CSCMETHOD CSC_AStringReduceToSubstring(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T firstIndex, _In_ CONST CSC_SIZE_T lastIndex)
 {
-    if (firstIndex > lastIndex)
+    if (firstIndex > lastIndex || lastIndex >= CSC_MAXIMUM_STRING_LENGTH_ANSI_STRING)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
@@ -825,7 +830,7 @@ CSC_STATUS CSCMETHOD CSC_AStringReduceToSubstringRange(_Inout_ CSC_AString* CONS
 
 CSC_STATUS CSCMETHOD CSC_AStringRemove(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T firstIndex, _In_ CONST CSC_SIZE_T lastIndex)
 {
-    if (firstIndex > lastIndex)
+    if (firstIndex > lastIndex || lastIndex >= CSC_MAXIMUM_STRING_LENGTH_ANSI_STRING)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
@@ -925,7 +930,7 @@ static CSC_SIZE_T CSCMETHOD CSC_AStringFindSequenceImpl(_In_ CONST CSC_AString* 
     CONST CSC_CHAR* pCompareBase;
     CONST CSC_SIZE_T length = CSC_AStringGetLength(pThis);
 
-    if (length == CSC_STRING_INVALID_LENGTH || (!length && numOfElements) || (length && !numOfElements) || numOfElements > length || (validate && CSC_AStringIsValidSequence(numOfElements, pSequence) != CSC_STATUS_SUCCESS))
+    if (length == CSC_STRING_INVALID_LENGTH || !length || !numOfElements || numOfElements > length || (validate && CSC_AStringIsValidSequence(numOfElements, pSequence) != CSC_STATUS_SUCCESS))
     {
         return CSC_STRING_INVALID_INDEX;
     }
