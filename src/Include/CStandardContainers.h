@@ -14,6 +14,7 @@
 
 #include "../Containers/DynamicArray/DynamicArray.h"
 #include "../Containers/LinkedList/LinkedList.h"
+#include "../Containers/String/AString.h"
 
 #include "../Iterators/BasicIterator/BasicIterator.h"
 
