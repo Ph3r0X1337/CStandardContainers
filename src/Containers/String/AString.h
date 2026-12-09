@@ -92,7 +92,7 @@ CSC_STATUS CSCMETHOD CSC_AStringCompareSequence(_In_ CONST CSC_AString* CONST pT
 CSC_STATUS CSCMETHOD CSC_AStringCompareCString(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_CHAR* CONST pCStr, _In_ CONST CSC_BOOLEAN strict);
 CSC_STATUS CSCMETHOD CSC_AStringCompareString(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_AString* CONST pSrc, _In_ CONST CSC_BOOLEAN strict);
 
-CSC_CHAR* CSCMETHOD CSC_AStringGetData(_In_ CONST CSC_AString* CONST pThis);
+CSC_CHAR* CSCMETHOD CSC_AStringData(_In_ CONST CSC_AString* CONST pThis);
 
 CSC_STATUS CSCMETHOD CSC_AStringIsEmpty(_In_ CONST CSC_AString* CONST pThis);
 CSC_STATUS CSCMETHOD CSC_AStringIsValid(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_BOOLEAN checkLength);
@@ -100,7 +100,12 @@ CSC_STATUS CSCMETHOD CSC_AStringIsValid(_In_ CONST CSC_AString* CONST pThis, _In
 CSC_SIZE_T CSCMETHOD CSC_AStringGetLength(_In_ CONST CSC_AString* CONST pThis);
 CSC_SIZE_T CSCMETHOD CSC_AStringGetCapacity(_In_ CONST CSC_AString* CONST pThis);
 CSC_SIZE_T CSCMETHOD CSC_AStringGetMaxLength(_In_ CONST CSC_AString* CONST pThis);
-CSC_PVOID CSCMETHOD CSC_AStringGetAllocator(_In_ CONST CSC_AString* CONST pThis);
+CSC_IBaseInterface* CSCMETHOD CSC_AStringGetIBaseInterface(_In_ CONST CSC_AString* CONST pThis);
+CSC_IContainer* CSCMETHOD CSC_AStringGetIContainer(_In_ CONST CSC_AString* CONST pThis);
+CSC_IIterable* CSCMETHOD CSC_AStringGetIIterable(_In_ CONST CSC_AString* CONST pThis);
+CSC_IAllocator* CSCMETHOD CSC_AStringGetIAllocator(_In_ CONST CSC_AString* CONST pThis);
+
+CONST CSC_IContainerVirtualTable* CSCAPI CSC_AStringGetIContainerVTable();
 
 #ifdef __cplusplus
 }

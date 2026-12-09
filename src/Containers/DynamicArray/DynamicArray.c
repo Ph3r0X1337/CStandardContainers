@@ -3055,7 +3055,7 @@ static CSC_PCVOID CSCMETHOD CSC_DynamicArrayIBaseInterfaceGetInterface(_In_ CONS
 {
     CONST CSC_DynamicArray* CONST pDynamicArray = (CONST CSC_DynamicArray* CONST)pThis;
 
-    if (!pDynamicArray || CSC_DynamicArrayIsValid(pDynamicArray) != CSC_STATUS_SUCCESS)
+    if (CSC_DynamicArrayIsValid(pDynamicArray) != CSC_STATUS_SUCCESS)
     {
         return (CSC_PCVOID)NULL;
     }
@@ -3459,7 +3459,7 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayIIterableRegisterIterator(_Inout_ CS
 {
     CSC_DynamicArray* CONST pDynamicArray = (CSC_DynamicArray* CONST)CSC_DynamicArrayIIterableGetObjectPointer(pThis);
 
-    if (!pIIterator || !pDynamicArray || CSC_DynamicArrayIsValid(pDynamicArray) != CSC_STATUS_SUCCESS)
+    if (!pIIterator || CSC_DynamicArrayIsValid(pDynamicArray) != CSC_STATUS_SUCCESS)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
@@ -3479,7 +3479,7 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayIIterableUnregisterIterator(_Inout_ 
 {
     CSC_DynamicArray* CONST pDynamicArray = (CSC_DynamicArray* CONST)CSC_DynamicArrayIIterableGetObjectPointer(pThis);
 
-    if (!pDynamicArray || CSC_DynamicArrayIsValid(pDynamicArray) != CSC_STATUS_SUCCESS || !pDynamicArray->pIIterator || pDynamicArray->pIIterator != pIIterator)
+    if (CSC_DynamicArrayIsValid(pDynamicArray) != CSC_STATUS_SUCCESS || !pDynamicArray->pIIterator || pDynamicArray->pIIterator != pIIterator)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
