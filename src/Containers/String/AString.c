@@ -89,6 +89,8 @@ static CSC_STATUS CSCMETHOD CSC_AStringInsertSequenceImpl(_Inout_ CSC_AString* C
 static CSC_STATUS CSCMETHOD CSC_AStringInsertUIntImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_BOOLEAN sign, _In_ CONST CSC_UINT value);
 static CSC_SIZE_T CSCMETHOD CSC_AStringFindSequenceImpl(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN reverseDir, _In_ CONST CSC_BOOLEAN reverseIndexDir, _In_ CONST CSC_BOOLEAN validate);
 static CSC_SIZE_T CSCMETHOD CSC_AStringRFindSequenceImpl(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
+static CSC_STATUS CSCMETHOD CSC_AStringContainsSequenceImpl(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
+static CSC_STATUS CSCMETHOD CSC_AStringStartsWithSequenceImpl(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
 static CSC_STATUS CSCMETHOD CSC_AStringEndsWithSequenceImpl(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
 static CSC_STATUS CSCMETHOD CSC_AStringCompareWithSequenceImpl(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN strict, _In_ CONST CSC_BOOLEAN validate);
 
@@ -571,7 +573,7 @@ CSC_STATUS CSCMETHOD CSC_AStringFill(_Inout_ CSC_AString* CONST pThis, _In_ CONS
         return status;
     }
 
-    status = CSC_DynamicArrayCopy(&pThis->stringData, &arrayBuffer);
+    status = CSC_DynamicArrayMove(&pThis->stringData, &arrayBuffer);
     CSC_DynamicArrayDestroy(&arrayBuffer);
 
     if (status == CSC_STATUS_SUCCESS && pThis->pIIterator)
@@ -675,6 +677,9 @@ CSC_STATUS CSCMETHOD CSC_AStringInsertSequence(_Inout_ CSC_AString* CONST pThis,
 static CSC_STATUS CSCMETHOD CSC_AStringInsertSequenceImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate)
 {
     CSC_STATUS status;
+    CSC_SIZE_T iterator;
+    CSC_CHAR* pIterator = (CSC_CHAR*)NULL;
+    CONST CSC_CHAR nullTerminator = CSC_STRING_NULL_TERMINATOR;
     CONST CSC_SIZE_T length = CSC_AStringGetLength(pThis);
 
     if (length == CSC_STRING_INVALID_LENGTH || insertIndex > length || numOfElements > CSC_MAXIMUM_STRING_LENGTH_ANSI_STRING - length)
@@ -692,7 +697,48 @@ static CSC_STATUS CSCMETHOD CSC_AStringInsertSequenceImpl(_Inout_ CSC_AString* C
         return CSC_STATUS_INVALID_PARAMETER;
     }
 
-    status = CSC_DynamicArrayInsertRange(&pThis->stringData, insertIndex, numOfElements, (CSC_PCVOID)pSequence);
+    if (insertIndex == length)
+    {
+        status = CSC_DynamicArrayAppendRange(&pThis->stringData, numOfElements, (CSC_PCVOID)pSequence);
+
+        if (status != CSC_STATUS_SUCCESS)
+        {
+            return status;
+        }
+
+        pIterator = (CSC_CHAR*)CSC_DynamicArrayData(&pThis->stringData);
+
+        if (!pIterator)
+        {
+            if (CSC_DynamicArrayLazyResize(&pThis->stringData, length + (CSC_SIZE_T)1, (CSC_PCVOID)&nullTerminator) == CSC_STATUS_SUCCESS)
+            {
+                if (pThis->pIIterator)
+                {
+                    CSC_IIteratorUpdateIteration(pThis->pIIterator);
+                }
+            }
+            else
+            {
+                if (pThis->pIIterator)
+                {
+                    CSC_IIteratorInvalidateIteration(pThis->pIIterator);
+                }
+            }
+
+            return CSC_STATUS_GENERAL_FAILURE;
+        }
+
+        for (iterator = (CSC_SIZE_T)0; iterator < numOfElements; ++iterator)
+        {
+            pIterator[length + iterator] = pIterator[length + iterator + (CSC_SIZE_T)1];
+        }
+
+        pIterator[length + numOfElements] = nullTerminator;
+    }
+    else
+    {
+        status = CSC_DynamicArrayInsertRange(&pThis->stringData, insertIndex, numOfElements, (CSC_PCVOID)pSequence);
+    }
 
     if (status == CSC_STATUS_SUCCESS && pThis->pIIterator)
     {
@@ -1154,7 +1200,7 @@ CSC_STATUS CSCMETHOD CSC_AStringRemoveRange(_Inout_ CSC_AString* CONST pThis, _I
         return CSC_STATUS_SUCCESS;
     }
 
-    status = CSC_DynamicArrayRemoveRange(&pThis->stringData, removeIndex, numOfElements);
+    status = CSC_DynamicArrayLazyRemoveRange(&pThis->stringData, removeIndex, numOfElements);
 
     if (status == CSC_STATUS_SUCCESS && pThis->pIIterator)
     {
@@ -1205,7 +1251,7 @@ CSC_STATUS CSCMETHOD CSC_AStringReverse(_Inout_ CSC_AString* CONST pThis)
         return status;
     }
 
-    status = CSC_DynamicArrayCopy(&pThis->stringData, &arrayBuffer);
+    status = CSC_DynamicArrayMove(&pThis->stringData, &arrayBuffer);
     CSC_DynamicArrayDestroy(&arrayBuffer);
 
     if (status == CSC_STATUS_SUCCESS && pThis->pIIterator)
@@ -1224,7 +1270,6 @@ CSC_SIZE_T CSCMETHOD CSC_AStringFindSequence(_In_ CONST CSC_AString* CONST pThis
 
 static CSC_SIZE_T CSCMETHOD CSC_AStringFindSequenceImpl(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN reverseDir, _In_ CONST CSC_BOOLEAN reverseIndexDir, _In_ CONST CSC_BOOLEAN validate)
 {
-    CSC_STATUS status;
     CSC_SIZE_T iterator;
     CONST CSC_CHAR* pCompareBase;
     CONST CSC_SIZE_T length = CSC_AStringGetLength(pThis);
@@ -1240,18 +1285,14 @@ static CSC_SIZE_T CSCMETHOD CSC_AStringFindSequenceImpl(_In_ CONST CSC_AString* 
     {
         if (reverseDir)
         {
-            status = CSC_MemoryUtilsCompareMemory((CSC_PCVOID)&pCompareBase[length - numOfElements - iterator], (CSC_PCVOID)pSequence, numOfElements * (CSC_SIZE_T)sizeof(CSC_CHAR));
-
-            if (status == CSC_STATUS_SUCCESS)
+            if (CSC_MemoryUtilsCompareMemory((CSC_PCVOID)&pCompareBase[length - numOfElements - iterator], (CSC_PCVOID)pSequence, numOfElements * (CSC_SIZE_T)sizeof(CSC_CHAR)) == CSC_STATUS_SUCCESS)
             {
                 return ((reverseIndexDir) ? iterator : length - numOfElements - iterator);
             }
         }
         else
         {
-            status = CSC_MemoryUtilsCompareMemory((CSC_PCVOID)&pCompareBase[iterator], (CSC_PCVOID)pSequence, numOfElements * (CSC_SIZE_T)sizeof(CSC_CHAR));
-
-            if (status == CSC_STATUS_SUCCESS)
+            if (CSC_MemoryUtilsCompareMemory((CSC_PCVOID)&pCompareBase[iterator], (CSC_PCVOID)pSequence, numOfElements * (CSC_SIZE_T)sizeof(CSC_CHAR)) == CSC_STATUS_SUCCESS)
             {
                 return ((reverseIndexDir) ? length - numOfElements - iterator : iterator);
             }
@@ -1331,6 +1372,11 @@ CSC_SIZE_T CSCMETHOD CSC_AStringRFindString(_In_ CONST CSC_AString* CONST pThis,
 
 CSC_STATUS CSCMETHOD CSC_AStringContainsSequence(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence)
 {
+    return CSC_AStringContainsSequenceImpl(pThis, numOfElements, pSequence, (CSC_BOOLEAN)TRUE);
+}
+
+static CSC_STATUS CSCMETHOD CSC_AStringContainsSequenceImpl(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate)
+{
     CONST CSC_STATUS status = CSC_AStringIsValid(pThis, (CSC_BOOLEAN)FALSE);
 
     if (status != CSC_STATUS_SUCCESS)
@@ -1339,41 +1385,53 @@ CSC_STATUS CSCMETHOD CSC_AStringContainsSequence(_In_ CONST CSC_AString* CONST p
     }
     else
     {
-        return (CSC_AStringFindSequence(pThis, numOfElements, pSequence) != CSC_STRING_INVALID_INDEX) ? CSC_STATUS_SUCCESS : CSC_STATUS_GENERAL_FAILURE;
+        if (validate && CSC_AStringIsValidSequence(numOfElements, pSequence) != CSC_STATUS_SUCCESS)
+        {
+            return CSC_STATUS_INVALID_PARAMETER;
+        }
+        else
+        {
+            return (CSC_AStringFindSequenceImpl(pThis, numOfElements, pSequence, (CSC_BOOLEAN)FALSE, (CSC_BOOLEAN)FALSE, (CSC_BOOLEAN)FALSE) != CSC_STRING_INVALID_INDEX) ? CSC_STATUS_SUCCESS : CSC_STATUS_GENERAL_FAILURE;
+        }
     }
 }
 
 CSC_STATUS CSCMETHOD CSC_AStringContainsCString(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_CHAR* CONST pCStr)
 {
-    CONST CSC_STATUS status = CSC_AStringIsValid(pThis, (CSC_BOOLEAN)FALSE);
+    CONST CSC_SIZE_T length = CSC_StringUtilsStrLenAnsiString(pCStr, CSC_MAXIMUM_STRING_LENGTH_ANSI_STRING, (CSC_BOOLEAN)TRUE);
 
-    if (status != CSC_STATUS_SUCCESS)
+    if (length == CSC_STRING_INVALID_LENGTH)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
     else
     {
-        return (CSC_AStringFindCString(pThis, pCStr) != CSC_STRING_INVALID_INDEX) ? CSC_STATUS_SUCCESS : CSC_STATUS_GENERAL_FAILURE;
+        return CSC_AStringContainsSequenceImpl(pThis, length, pCStr, (CSC_BOOLEAN)FALSE);
     }
 }
 
 CSC_STATUS CSCMETHOD CSC_AStringContainsString(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_AString* CONST pSrc)
 {
-    CONST CSC_STATUS status = CSC_AStringIsValid(pThis, (CSC_BOOLEAN)FALSE);
+    CONST CSC_SIZE_T length = CSC_AStringGetLength(pSrc);
 
-    if (status != CSC_STATUS_SUCCESS)
+    if (length == CSC_STRING_INVALID_LENGTH)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
     else
     {
-        return (CSC_AStringFindString(pThis, pSrc) != CSC_STRING_INVALID_INDEX) ? CSC_STATUS_SUCCESS : CSC_STATUS_GENERAL_FAILURE;
+        return CSC_AStringContainsSequenceImpl(pThis, length, (CONST CSC_CHAR*)CSC_DynamicArrayFront(&pSrc->stringData), (CSC_BOOLEAN)FALSE);
     }
 }
 
 
 CSC_STATUS CSCMETHOD CSC_AStringStartsWithSequence(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence)
 {
+    return CSC_AStringStartsWithSequenceImpl(pThis, numOfElements, pSequence, (CSC_BOOLEAN)TRUE);
+}
+
+static CSC_STATUS CSCMETHOD CSC_AStringStartsWithSequenceImpl(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate)
+{
     CONST CSC_STATUS status = CSC_AStringIsValid(pThis, (CSC_BOOLEAN)FALSE);
 
     if (status != CSC_STATUS_SUCCESS)
@@ -1382,35 +1440,42 @@ CSC_STATUS CSCMETHOD CSC_AStringStartsWithSequence(_In_ CONST CSC_AString* CONST
     }
     else
     {
-        return (CSC_AStringFindSequence(pThis, numOfElements, pSequence) == (CSC_SIZE_T)0) ? CSC_STATUS_SUCCESS : CSC_STATUS_GENERAL_FAILURE;
+        if (validate && CSC_AStringIsValidSequence(numOfElements, pSequence) != CSC_STATUS_SUCCESS)
+        {
+            return CSC_STATUS_INVALID_PARAMETER;
+        }
+        else
+        {
+            return (CSC_AStringFindSequenceImpl(pThis, numOfElements, pSequence, (CSC_BOOLEAN)FALSE, (CSC_BOOLEAN)FALSE, (CSC_BOOLEAN)FALSE) == (CSC_SIZE_T)0) ? CSC_STATUS_SUCCESS : CSC_STATUS_GENERAL_FAILURE;
+        }
     }
 }
 
 CSC_STATUS CSCMETHOD CSC_AStringStartsWithCString(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_CHAR* CONST pCStr)
 {
-    CONST CSC_STATUS status = CSC_AStringIsValid(pThis, (CSC_BOOLEAN)FALSE);
+    CONST CSC_SIZE_T length = CSC_StringUtilsStrLenAnsiString(pCStr, CSC_MAXIMUM_STRING_LENGTH_ANSI_STRING, (CSC_BOOLEAN)TRUE);
 
-    if (status != CSC_STATUS_SUCCESS)
+    if (length == CSC_STRING_INVALID_LENGTH)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
     else
     {
-        return (CSC_AStringFindCString(pThis, pCStr) == (CSC_SIZE_T)0) ? CSC_STATUS_SUCCESS : CSC_STATUS_GENERAL_FAILURE;
+        return CSC_AStringStartsWithSequenceImpl(pThis, length, pCStr, (CSC_BOOLEAN)FALSE);
     }
 }
 
 CSC_STATUS CSCMETHOD CSC_AStringStartsWithString(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_AString* CONST pSrc)
 {
-    CONST CSC_STATUS status = CSC_AStringIsValid(pThis, (CSC_BOOLEAN)FALSE);
+    CONST CSC_SIZE_T length = CSC_AStringGetLength(pSrc);
 
-    if (status != CSC_STATUS_SUCCESS)
+    if (length == CSC_STRING_INVALID_LENGTH)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
     else
     {
-        return (CSC_AStringFindString(pThis, pSrc) == (CSC_SIZE_T)0) ? CSC_STATUS_SUCCESS : CSC_STATUS_GENERAL_FAILURE;
+        return CSC_AStringStartsWithSequenceImpl(pThis, length, (CONST CSC_CHAR*)CSC_DynamicArrayFront(&pSrc->stringData), (CSC_BOOLEAN)FALSE);
     }
 }
 
@@ -1430,7 +1495,14 @@ static CSC_STATUS CSCMETHOD CSC_AStringEndsWithSequenceImpl(_In_ CONST CSC_AStri
     }
     else
     {
-        return (CSC_AStringFindSequenceImpl(pThis, numOfElements, pSequence, (CSC_BOOLEAN)TRUE, (CSC_BOOLEAN)TRUE, validate) == (CSC_SIZE_T)0) ? CSC_STATUS_SUCCESS : CSC_STATUS_GENERAL_FAILURE;
+        if (validate && CSC_AStringIsValidSequence(numOfElements, pSequence) != CSC_STATUS_SUCCESS)
+        {
+            return CSC_STATUS_INVALID_PARAMETER;
+        }
+        else
+        {
+            return (CSC_AStringFindSequenceImpl(pThis, numOfElements, pSequence, (CSC_BOOLEAN)TRUE, (CSC_BOOLEAN)TRUE, (CSC_BOOLEAN)FALSE) == (CSC_SIZE_T)0) ? CSC_STATUS_SUCCESS : CSC_STATUS_GENERAL_FAILURE;
+        }
     }
 }
 

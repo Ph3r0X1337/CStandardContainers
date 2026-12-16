@@ -265,7 +265,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveRange(_Inout_ CSC_DynamicArray* CONST
 CSC_STATUS CSCMETHOD CSC_DynamicArrayLazyRemoveRange(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T removeIndex, _In_ CONST CSC_SIZE_T numOfElements);
 
 /* Method used to reverse the order of elements in the given DynamicArray instance. */
-/* Calling this method will cause a reallocation to happen, hence the element capacity might be affected, pointers to previous elements will become dangling pointers. */
+/* Calling this method will cause a reallocation to happen for non-POD types, hence the element capacity might be affected and pointers to previous elements might become dangling pointers. */
 /* When calling the method on an empty instance or an instance with one element, this will result in a no-op with return value CSC_STATUS_SUCCESS. */
 CSC_STATUS CSCMETHOD CSC_DynamicArrayReverse(_Inout_ CSC_DynamicArray* CONST pThis);
 
