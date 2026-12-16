@@ -1,5 +1,4 @@
 #include "BasicIterator.h"
-#include <stddef.h>
 
 typedef struct S_CSC_BasicIteratorVirtualTable
 {
@@ -40,6 +39,7 @@ static CSC_STATUS CSCMETHOD CSC_BasicIteratorZeroMemory(_Out_ CSC_BasicIterator*
     pThis->iteratorInterface.pIIteratorVirtualTable = (CONST CSC_IIteratorVirtualTable*)NULL;
 
     pThis->iterationValid = (CSC_BOOLEAN)FALSE;
+    pThis->initialized = (CSC_BOOLEAN)FALSE;
 
     pThis->elementCount = (CSC_SIZE_T)0;
     pThis->elementSize = (CSC_SIZE_T)0;
@@ -52,7 +52,7 @@ static CSC_STATUS CSCMETHOD CSC_BasicIteratorZeroMemory(_Out_ CSC_BasicIterator*
     return CSC_STATUS_SUCCESS;
 }
 
-CSC_STATUS CSCMETHOD CSC_BasicIteratorInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_BasicIterator* CONST pThis)
+CSC_STATUS CSCMETHOD CSC_BasicIteratorInitialize(_Inout_ CSC_BasicIterator* CONST pThis)
 {
     CSC_STATUS status = CSC_BasicIteratorIsValid(pThis);
 
@@ -76,6 +76,7 @@ CSC_STATUS CSCMETHOD CSC_BasicIteratorInitialize(_When_(return == CSC_STATUS_SUC
     pThis->elementSize = (CSC_SIZE_T)0;
     pThis->pCurrentElement = NULL;
     pThis->iterationValid = (CSC_BOOLEAN)FALSE;
+    pThis->initialized = (CSC_BOOLEAN)TRUE;
 
     return CSC_STATUS_SUCCESS;
 }
@@ -376,7 +377,7 @@ CSC_PVOID CSCMETHOD CSC_BasicIteratorMoveToIndex(_Inout_ CSC_BasicIterator* CONS
 
 CSC_STATUS CSCMETHOD CSC_BasicIteratorInvalidateIteration(_Inout_ CSC_BasicIterator* CONST pThis)
 {
-    if (!pThis || pThis->baseInterface.pIBaseInterfaceVirtualTable != &g_basicIteratorVirtualTable.baseInterfaceVTable || pThis->iteratorInterface.pIIteratorVirtualTable != &g_basicIteratorVirtualTable.iteratorInterfaceVTable)
+    if (!pThis || !pThis->initialized || pThis->baseInterface.pIBaseInterfaceVirtualTable != &g_basicIteratorVirtualTable.baseInterfaceVTable || pThis->iteratorInterface.pIIteratorVirtualTable != &g_basicIteratorVirtualTable.iteratorInterfaceVTable)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
@@ -430,7 +431,7 @@ CSC_IIterator* CSCMETHOD CSC_BasicIteratorGetIIterator(_In_ CONST CSC_BasicItera
 
 CSC_STATUS CSCMETHOD CSC_BasicIteratorIsValid(_In_ CONST CSC_BasicIterator* CONST pThis)
 {
-    return (!pThis || pThis->baseInterface.pIBaseInterfaceVirtualTable != &g_basicIteratorVirtualTable.baseInterfaceVTable || pThis->iteratorInterface.pIIteratorVirtualTable != &g_basicIteratorVirtualTable.iteratorInterfaceVTable || pThis->iterationValid && (!pThis->pIIterable || pThis->currentIndex == CSC_ITERATOR_INVALID_INDEX || pThis->elementCount == CSC_ITERATOR_INVALID_LENGTH || !pThis->pCurrentElement || !pThis->elementSize)) ? CSC_STATUS_INVALID_PARAMETER : CSC_STATUS_SUCCESS;
+    return (!pThis || !pThis->initialized || pThis->baseInterface.pIBaseInterfaceVirtualTable != &g_basicIteratorVirtualTable.baseInterfaceVTable || pThis->iteratorInterface.pIIteratorVirtualTable != &g_basicIteratorVirtualTable.iteratorInterfaceVTable || pThis->iterationValid && (!pThis->pIIterable || pThis->currentIndex == CSC_ITERATOR_INVALID_INDEX || pThis->elementCount == CSC_ITERATOR_INVALID_LENGTH || !pThis->pCurrentElement || !pThis->elementSize)) ? CSC_STATUS_INVALID_PARAMETER : CSC_STATUS_SUCCESS;
 }
 
 CSC_BOOLEAN CSCMETHOD CSC_BasicIteratorIsRegistered(_In_ CONST CSC_BasicIterator* CONST pThis)
@@ -478,7 +479,7 @@ static CSC_BasicIterator* CSCMETHOD CSC_BasicIteratorIIteratorGetObjectPointer(_
     }
     else
     {
-        return (CSC_BasicIterator*)((CONST CSC_BYTE* CONST)pThis - (CSC_SIZE_T)offsetof(CSC_BasicIterator, iteratorInterface));
+        return (CSC_BasicIterator*)((CONST CSC_BYTE* CONST)pThis - CSC_OFFSETOF(CSC_BasicIterator, iteratorInterface));
     }
 }
 

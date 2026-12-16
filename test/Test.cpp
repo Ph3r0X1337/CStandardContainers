@@ -36,7 +36,7 @@ void printVec(const CSC_DynamicArray* const pVec) {
 
 int main() {
   const CSC_IAllocator* pAllocator = CSC_StandardAllocatorGetAllocator();
-  CSC_DynamicArray da;
+  CSC_DynamicArray da = { 0 };
   IVec3 vecBuffer;
   IVec3* pVecInArr;
   SIZE_T iterator;

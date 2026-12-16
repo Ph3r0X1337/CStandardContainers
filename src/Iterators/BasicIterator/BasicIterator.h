@@ -49,11 +49,12 @@ typedef struct S_CSC_BasicIterator
     CSC_SIZE_T currentIndex;
     CSC_PVOID pCurrentElement;
     CSC_BOOLEAN iterationValid;
+    CSC_BOOLEAN initialized;
 } CSC_BasicIterator;
 
 /* Initialization method of the basic iterator type. */
 /* Sets up the internal data of a valid basic iterator object, the method will fail on already initialized objects. */
-CSC_STATUS CSCMETHOD CSC_BasicIteratorInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_BasicIterator* CONST pThis);
+CSC_STATUS CSCMETHOD CSC_BasicIteratorInitialize(_Inout_ CSC_BasicIterator* CONST pThis);
 /* Object destructor of the basic iterator type. */
 /* Invalidates the active iteration (if it exists), unregisters the iterator from a bound iterable (if it exists) and destructs the iterator instance. */
 /* Destruction will fail when used on uninitialized or already destroyed objects. */

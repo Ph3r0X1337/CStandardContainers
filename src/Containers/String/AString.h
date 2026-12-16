@@ -23,10 +23,23 @@ typedef struct S_CSC_AString
     CSC_DynamicArray stringData;
 } CSC_AString;
 
-CSC_STATUS CSCMETHOD CSC_AStringInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_AString* CONST pThis, _In_ CONST CSC_IAllocator* CONST pIAllocator);
-CSC_STATUS CSCMETHOD CSC_AStringInitializeSequence(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_IAllocator* CONST pIAllocator);
-CSC_STATUS CSCMETHOD CSC_AStringInitializeCString(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_AString* CONST pThis, _In_ CONST CSC_CHAR* CONST pCStr, _In_ CONST CSC_IAllocator* CONST pIAllocator);
-CSC_STATUS CSCMETHOD CSC_AStringInitializeCopy(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_AString* CONST pThis, _In_ CONST CSC_AString* CONST pSrc, _In_ CONST CSC_IAllocator* CONST pIAllocator);
+/* Definition of the constants used to control formatting */
+typedef enum E_CSC_AStringFormatFlags
+{
+    csc_aff_none = 0x0,
+    csc_aff_hex_digits = 0x1,       /* Not combinable with csc_aff_binary_digits */
+    csc_aff_hex_prefix = 0x2,       /* Only allowed with csc_aff_hex_digits */
+    csc_aff_hex_uppercase = 0x4,    /* Only allowed with csc_aff_hex_digits */
+    csc_aff_binary_digits = 0x8,    /* Not combinable with csc_aff_hex_digits */
+    csc_aff_binary_prefix = 0x10,   /* Only allowed with csc_aff_binary_digits */
+    csc_aff_left_align = 0x20,
+    csc_aff_zero_padding = 0x40     /* Not combinable with csc_aff_left_align */
+} CSC_AStringFormatFlags;
+
+CSC_STATUS CSCMETHOD CSC_AStringInitialize(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_IAllocator* CONST pIAllocator);
+CSC_STATUS CSCMETHOD CSC_AStringInitializeSequence(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_IAllocator* CONST pIAllocator);
+CSC_STATUS CSCMETHOD CSC_AStringInitializeCString(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_CHAR* CONST pCStr, _In_ CONST CSC_IAllocator* CONST pIAllocator);
+CSC_STATUS CSCMETHOD CSC_AStringInitializeCopy(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_AString* CONST pSrc, _In_ CONST CSC_IAllocator* CONST pIAllocator);
 
 CSC_STATUS CSCMETHOD CSC_AStringReserve(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements);
 CSC_STATUS CSCMETHOD CSC_AStringShrinkToFit(_Inout_ CSC_AString* CONST pThis);
@@ -60,6 +73,15 @@ CSC_STATUS CSCMETHOD CSC_AStringAppendString(_Inout_ CSC_AString* CONST pThis, _
 CSC_STATUS CSCMETHOD CSC_AStringPrependSequence(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence);
 CSC_STATUS CSCMETHOD CSC_AStringPrependCString(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_CHAR* CONST pCStr);
 CSC_STATUS CSCMETHOD CSC_AStringPrependString(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_AString* CONST pSrc);
+
+CSC_STATUS CSCMETHOD CSC_AStringInsertInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value);
+CSC_STATUS CSCMETHOD CSC_AStringInsertUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value);
+
+CSC_STATUS CSCMETHOD CSC_AStringAppendInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value);
+CSC_STATUS CSCMETHOD CSC_AStringAppendUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value);
+
+CSC_STATUS CSCMETHOD CSC_AStringPrependInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value);
+CSC_STATUS CSCMETHOD CSC_AStringPrependUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value);
 
 CSC_STATUS CSCMETHOD CSC_AStringReduceToSubstring(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T firstIndex, _In_ CONST CSC_SIZE_T lastIndex);
 CSC_STATUS CSCMETHOD CSC_AStringReduceToSubstringRange(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T firstIndex, _In_ CONST CSC_SIZE_T numOfElements);

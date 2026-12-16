@@ -3,7 +3,11 @@
 static CSC_STATUS CSCAPI CSC_MemoryUtilsMemMoveBasic(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _In_ CONST CSC_PCVOID pSrc, _In_ CONST CSC_SIZE_T size)
 {
     CSC_SIZE_T iterator;
-    CSC_BOOLEAN reverseDir = ((CONST CSC_BYTE* CONST)pDst > (CONST CSC_BYTE* CONST)pSrc && (CONST CSC_BYTE* CONST)pDst < (CONST CSC_BYTE* CONST)pSrc + size) ? (CSC_BOOLEAN)TRUE : (CSC_BOOLEAN)FALSE;
+#if CSC_MEMORY_UTILS_USE_POINTER_RELATION == TRUE
+    CSC_BOOLEAN reverseDir;
+#else
+    CSC_BOOLEAN reverseDir = (CSC_BOOLEAN)FALSE;
+#endif
 
     if (!pDst || !pSrc)
     {
@@ -14,6 +18,23 @@ static CSC_STATUS CSCAPI CSC_MemoryUtilsMemMoveBasic(_When_(return == CSC_STATUS
     {
         return CSC_STATUS_SUCCESS;
     }
+
+#if CSC_MEMORY_UTILS_USE_POINTER_RELATION == FALSE
+
+    for (iterator = (CSC_SIZE_T)1; iterator < size; ++iterator)
+    {
+        if ((CONST CSC_BYTE* CONST)pDst == (CONST CSC_BYTE* CONST)pSrc + iterator)
+        {
+            reverseDir = (CSC_BOOLEAN)TRUE;
+            break;
+        }
+    }
+
+#else
+
+    reverseDir = ((CONST CSC_BYTE* CONST)pDst > (CONST CSC_BYTE* CONST)pSrc && (CONST CSC_BYTE* CONST)pDst < (CONST CSC_BYTE* CONST)pSrc + size) ? (CSC_BOOLEAN)TRUE : (CSC_BOOLEAN)FALSE;
+
+#endif
 
     for (iterator = (CSC_SIZE_T)0; iterator < size; ++iterator)
     {
@@ -146,7 +167,11 @@ static CSC_STATUS CSCAPI CSC_MemoryUtilsMemMove(_When_(return == CSC_STATUS_SUCC
 #if CSC_DATA_BUS_WIDTH > CSC_DATA_BUS_WIDTH_8BIT
     CSC_SizeType smallerSizeType;
 #endif
-    CSC_BOOLEAN reverseDir = ((CONST CSC_BYTE* CONST)pDst > (CONST CSC_BYTE* CONST)pSrc && (CONST CSC_BYTE* CONST)pDst < (CONST CSC_BYTE* CONST)pSrc + size) ? (CSC_BOOLEAN)TRUE : (CSC_BOOLEAN)FALSE;
+#if CSC_MEMORY_UTILS_USE_POINTER_RELATION == TRUE
+    CSC_BOOLEAN reverseDir;
+#else
+    CSC_BOOLEAN reverseDir = (CSC_BOOLEAN)FALSE;
+#endif
 
     if (!pDst || !pSrc)
     {
@@ -157,6 +182,23 @@ static CSC_STATUS CSCAPI CSC_MemoryUtilsMemMove(_When_(return == CSC_STATUS_SUCC
     {
         return CSC_STATUS_SUCCESS;
     }
+
+#if CSC_MEMORY_UTILS_USE_POINTER_RELATION == FALSE
+
+    for (iterator = (CSC_SIZE_T)1; iterator < size; ++iterator)
+    {
+        if ((CONST CSC_BYTE* CONST)pDst == (CONST CSC_BYTE* CONST)pSrc + iterator)
+        {
+            reverseDir = (CSC_BOOLEAN)TRUE;
+            break;
+        }
+    }
+
+#else
+
+    reverseDir = ((CONST CSC_BYTE* CONST)pDst > (CONST CSC_BYTE* CONST)pSrc && (CONST CSC_BYTE* CONST)pDst < (CONST CSC_BYTE* CONST)pSrc + size) ? (CSC_BOOLEAN)TRUE : (CSC_BOOLEAN)FALSE;
+
+#endif
 
     switch (sizeType)
     {
@@ -320,7 +362,11 @@ static CSC_STATUS CSCAPI CSC_MemoryUtilsMemMoveNonRecursive(_When_(return == CSC
     CSC_SIZE_T elementSize, iterator, prefixLength, suffixLength, chunkLength;
     CSC_PVOID pChunkDst;
     CSC_PCVOID pChunkSrc;
-    CSC_BOOLEAN reverseDir = ((CONST CSC_BYTE* CONST)pDst > (CONST CSC_BYTE* CONST)pSrc && (CONST CSC_BYTE* CONST)pDst < (CONST CSC_BYTE* CONST)pSrc + size) ? (CSC_BOOLEAN)TRUE : (CSC_BOOLEAN)FALSE;
+#if CSC_MEMORY_UTILS_USE_POINTER_RELATION == TRUE
+    CSC_BOOLEAN reverseDir;
+#else
+    CSC_BOOLEAN reverseDir = (CSC_BOOLEAN)FALSE;
+#endif
 
     if (!pDst || !pSrc)
     {
@@ -331,6 +377,23 @@ static CSC_STATUS CSCAPI CSC_MemoryUtilsMemMoveNonRecursive(_When_(return == CSC
     {
         return CSC_STATUS_SUCCESS;
     }
+
+#if CSC_MEMORY_UTILS_USE_POINTER_RELATION == FALSE
+
+    for (iterator = (CSC_SIZE_T)1; iterator < size; ++iterator)
+    {
+        if ((CONST CSC_BYTE* CONST)pDst == (CONST CSC_BYTE* CONST)pSrc + iterator)
+        {
+            reverseDir = (CSC_BOOLEAN)TRUE;
+            break;
+        }
+    }
+
+#else
+
+    reverseDir = ((CONST CSC_BYTE* CONST)pDst > (CONST CSC_BYTE* CONST)pSrc && (CONST CSC_BYTE* CONST)pDst < (CONST CSC_BYTE* CONST)pSrc + size) ? (CSC_BOOLEAN)TRUE : (CSC_BOOLEAN)FALSE;
+
+#endif
 
     switch (sizeType)
     {
@@ -1336,6 +1399,9 @@ CSC_STATUS CSCAPI CSC_MemoryUtilsSwapValues256(_Inout_ CONST CSC_PVOID pFirst, _
 CSC_STATUS CSCAPI CSC_MemoryUtilsMoveValue(_Out_ CONST CSC_PVOID pDst, _Inout_ CONST CSC_PVOID pSrc, _In_ CONST CSC_SIZE_T size)
 {
     CSC_STATUS status;
+#if CSC_MEMORY_UTILS_USE_POINTER_RELATION == FALSE
+    CSC_SIZE_T iterator;
+#endif
     CSC_PVOID pDeletionBase = pSrc;
     CSC_SIZE_T deletionSize = size;
 
@@ -1355,6 +1421,26 @@ CSC_STATUS CSCAPI CSC_MemoryUtilsMoveValue(_Out_ CONST CSC_PVOID pDst, _Inout_ C
     {
         return status;
     }
+    
+#if CSC_MEMORY_UTILS_USE_POINTER_RELATION == FALSE
+
+    for (iterator = (CSC_SIZE_T)1; iterator < size; ++iterator)
+    {
+        if ((CONST CSC_BYTE* CONST)pDst == (CONST CSC_BYTE* CONST)pSrc + iterator)
+        {
+            deletionSize = iterator;
+            break;
+        }
+
+        if ((CONST CSC_BYTE* CONST)pSrc == (CONST CSC_BYTE* CONST)pDst + iterator)
+        {
+            deletionSize = iterator;
+            pDeletionBase = (CSC_PVOID)((CSC_BYTE*)pSrc + size - iterator);
+            break;
+        }
+    }
+
+#else
 
     if ((CONST CSC_BYTE* CONST)pDst > (CONST CSC_BYTE* CONST)pSrc && (CONST CSC_BYTE* CONST)pDst < (CONST CSC_BYTE* CONST)pSrc + size)
     {
@@ -1366,6 +1452,8 @@ CSC_STATUS CSCAPI CSC_MemoryUtilsMoveValue(_Out_ CONST CSC_PVOID pDst, _Inout_ C
         deletionSize = (CSC_SIZE_T)((CONST CSC_BYTE* CONST)pSrc - (CONST CSC_BYTE* CONST)pDst);
         pDeletionBase = (CSC_PVOID)((CONST CSC_BYTE* CONST)pSrc + (size - deletionSize));
     }
+
+#endif
 
     return CSC_MemoryUtilsSetZeroMemory(pDeletionBase, deletionSize);
 }

@@ -95,21 +95,21 @@ typedef struct S_CSC_DynamicArray
 /* If the element type is not a POD type, the elements must implement the same IContainer interface for resource management. */
 /* In such a use case (nested IContainer type) you must pass a pointer of the IContainer virtual table, which the elements will use. */
 /* This allows the container to perform runtime type checking for non-POD types. */
-CSC_STATUS CSCMETHOD CSC_DynamicArrayInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
+CSC_STATUS CSCMETHOD CSC_DynamicArrayInitialize(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
 /* Initialization method, which instantiates a DynamicArray instance as a container with numOfElements amount of elements. */
 /* All the elements are initialized to the default value, which is an optional parameter for POD types. */
 /* For POD types, passing a null pointer for the default value will result in the corresponding memory being zeroed. */
 /* For nested IContainer elements, passing a valid, initialized default value is mandatory, the same applies to the nested IContainer virtual table pointer parameter. */
-CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeSize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
+CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeSize(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
 /* Copy initialization method, which will perform a deep copy on the source object parameter. */
 /* This method will make the initialized object use the same IAllocator interface as the source object. */
 /* If this behaviour is not desired, you should consider using the basic initialization with the preferred IAllocator, and perform a copy with CSC_DynamicArrayCopy to preserve the IAllocator from initialization. */
-CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeCopy(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc);
+CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeCopy(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc);
 /* Initialization method, which instantiates a DynamicArray instance as a container with numOfElements amount of elements. */
 /* This method works similar to the size based initialization, with the difference that instead of passing a default value, you can pass an array of values to initialize the elements. */
 /* Again it is possible to pass a null pointer for the pElements parameter for POD types, but for nested IContainer types supplying an array of numOfElements of initialized, valid objects is mandatory. */
 /* Just like in the other initialization methods it is mandatory to supply the nested IContainer virtual table pointer for non-POD types. */
-CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeArray(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_PCVOID pElements, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
+CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeArray(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_PCVOID pElements, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
 
 /* Method used to resize the DynamicArray instance, which can either truncate or expand the amount of elements stored by the DynamicArray instance, or change the element capacity. */
 /* For POD types, the default element is optional, passing a null pointer will result in the new elements' memory being zeroed out. */
@@ -225,11 +225,27 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertCopy(_Inout_ CSC_DynamicArray* CONST 
 /* The allocated data on the other instance gets erased (see CSC_DynamicArrayErase), everything else such as the IAllocator and the type metadata will be preserved. */
 /* Supplying an index out of bounds results in a failure, however an index equal to the element count is also valid, which leads to insertion at the back of the array. */
 CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertMove(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _Inout_ CSC_DynamicArray* CONST pSrc);
+/* Method used to insert an array of elements from memory at the back of the current DynamicArray instance. */
+/* For POD types, passing the pElements parameter is optional, when passing a null pointer the memory of the new elements will simply be zeroed out. */
+/* For non-POD types using the IContainer interface passing an array of initialized, valid elements is mandatory. */
+CSC_STATUS CSCMETHOD CSC_DynamicArrayAppendRange(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements);
 /* Method used to insert a copy of another instances elements at the back of the array of the current DynamicArray instance. */
 CSC_STATUS CSCMETHOD CSC_DynamicArrayAppendCopy(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc);
 /* Method used to move the elements of another instance to the current DynamicArray instance, inserting them at the back of the current instances array. */
 /* The allocated data on the other instance gets erased (see CSC_DynamicArrayErase), everything else such as the IAllocator and the type metadata will be preserved. */
 CSC_STATUS CSCMETHOD CSC_DynamicArrayAppendMove(_Inout_ CSC_DynamicArray* CONST pThis, _Inout_ CSC_DynamicArray* CONST pSrc);
+/* Method used to insert an array of elements from memory at the front of the current DynamicArray instance. */
+/* For POD types, passing the pElements parameter is optional, when passing a null pointer the memory of the new elements will simply be zeroed out. */
+/* For non-POD types using the IContainer interface passing an array of initialized, valid elements is mandatory. */
+/* Insertion at the front is coupled to a performance cost (comparing to insertion at the back when capacity is sufficient), as all elements need to be shifted to the back by the amount of elements being inserted. */
+CSC_STATUS CSCMETHOD CSC_DynamicArrayPrependRange(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements);
+/* Method used to insert a copy of another instances elements at the front of the array of the current DynamicArray instance. */
+/* Insertion at the front is coupled to a performance cost (comparing to insertion at the back when capacity is sufficient), as all elements need to be shifted to the back by the amount of elements being inserted. */
+CSC_STATUS CSCMETHOD CSC_DynamicArrayPrependCopy(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc);
+/* Method used to move the elements of another instance to the current DynamicArray instance, inserting them at the front of the current instances array. */
+/* The allocated data on the other instance gets erased (see CSC_DynamicArrayErase), everything else such as the IAllocator and the type metadata will be preserved. */
+/* Insertion at the front is coupled to a performance cost (comparing to insertion at the back when capacity is sufficient), as all elements need to be shifted to the back by the amount of elements being inserted. */
+CSC_STATUS CSCMETHOD CSC_DynamicArrayPrependMove(_Inout_ CSC_DynamicArray* CONST pThis, _Inout_ CSC_DynamicArray* CONST pSrc);
 
 /* Method used to remove a single element from the DynamicArray instance at the given index. */
 /* Supplying an index out of bounds results in a failure. */

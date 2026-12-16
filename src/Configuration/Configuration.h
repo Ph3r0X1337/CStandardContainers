@@ -163,6 +163,10 @@ typedef unsigned char CSC_BOOLEAN;
 #define CSC_MEMORY_UTILS_USE_UNALIGNED_ACCESS FALSE
 #define CSC_MEMORY_UTILS_USE_RECURSION FALSE
 #define CSC_MEMORY_UTILS_USE_SIZE_BASED_OPTIMIZATION FALSE
+#define CSC_MEMORY_UTILS_USE_POINTER_RELATION FALSE
+
+/* Definition of the offsetof macro. */
+#define CSC_OFFSETOF(s, m) ((CSC_SIZE_T)&(((s*)NULL)->m))
 
 #endif
 
@@ -172,6 +176,7 @@ typedef unsigned char CSC_BOOLEAN;
 
 #include <Windows.h>
 #include <ntstatus.h>
+#include <stddef.h>
 
 #define FASTCALL __fastcall
 
@@ -223,6 +228,9 @@ typedef BOOLEAN CSC_BOOLEAN;
 #define CSC_MEMORY_UTILS_USE_UNALIGNED_ACCESS TRUE
 #define CSC_MEMORY_UTILS_USE_RECURSION FALSE
 #define CSC_MEMORY_UTILS_USE_SIZE_BASED_OPTIMIZATION TRUE
+#define CSC_MEMORY_UTILS_USE_POINTER_RELATION TRUE
+
+#define CSC_OFFSETOF (CSC_SIZE_T)offsetof
 
 #endif
 

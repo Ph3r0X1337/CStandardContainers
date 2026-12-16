@@ -1,7 +1,6 @@
 #include "LinkedList.h"
 #include "../../Interfaces/IBaseInterface.h"
 #include "../../Utils/MemoryUtils.h"
-#include <stddef.h>
 
 /* Definition of container limits and behaviour based on the data bus address width. */
 /* Architectures with an address width of 32 bits or more share the same restrictions in maximum size. */
@@ -22,7 +21,7 @@ typedef struct S_CSC_LinkedListVirtualTable
 
 static CSC_PCVOID CSCMETHOD CSC_LinkedListIBaseInterfaceGetInterface(_In_ CONST CSC_IBaseInterface* CONST pThis, _In_ CONST EBaseInterfaceType interfaceType);
 
-static CSC_STATUS CSCMETHOD CSC_LinkedListIContainerInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pMemoryBaseAddress, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator);
+static CSC_STATUS CSCMETHOD CSC_LinkedListIContainerInitialize(_Inout_ CONST CSC_PVOID pMemoryBaseAddress, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator);
 static CSC_STATUS CSCMETHOD CSC_LinkedListIContainerErase(_Inout_ CSC_IContainer* CONST pThis);
 static CSC_STATUS CSCMETHOD CSC_LinkedListIContainerDestroy(_Inout_ CSC_IContainer* CONST pThis);
 static CSC_STATUS CSCMETHOD CSC_LinkedListIContainerCopy(_Inout_ CSC_IContainer* CONST pThis, _In_ CONST CSC_IContainer* CONST pSrc);
@@ -106,7 +105,7 @@ static CSC_PVOID CSC_LinkedListGetElementFromLLNode(_In_ CONST CSC_LLNode* CONST
 }
 
 
-CSC_STATUS CSCMETHOD CSC_LinkedListInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_BOOLEAN circular, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable)
+CSC_STATUS CSCMETHOD CSC_LinkedListInitialize(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_BOOLEAN circular, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable)
 {
     CSC_STATUS status = CSC_LinkedListIsValid(pThis);
 
@@ -144,7 +143,7 @@ CSC_STATUS CSCMETHOD CSC_LinkedListInitialize(_When_(return == CSC_STATUS_SUCCES
     return CSC_STATUS_SUCCESS;
 }
 
-CSC_STATUS CSCMETHOD CSC_LinkedListInitializeSize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_BOOLEAN circular, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable)
+CSC_STATUS CSCMETHOD CSC_LinkedListInitializeSize(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_BOOLEAN circular, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable)
 {
     CSC_STATUS status = CSC_LinkedListIsValid(pThis);
 
@@ -181,7 +180,7 @@ CSC_STATUS CSCMETHOD CSC_LinkedListInitializeSize(_When_(return == CSC_STATUS_SU
     return status;
 }
 
-CSC_STATUS CSCMETHOD CSC_LinkedListInitializeCopy(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_LinkedList* CONST pThis, _In_ CONST CSC_LinkedList* CONST pSrc)
+CSC_STATUS CSCMETHOD CSC_LinkedListInitializeCopy(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_LinkedList* CONST pSrc)
 {
     CSC_STATUS status = CSC_LinkedListIsValid(pThis);
 
@@ -215,7 +214,7 @@ CSC_STATUS CSCMETHOD CSC_LinkedListInitializeCopy(_When_(return == CSC_STATUS_SU
     return status;
 }
 
-CSC_STATUS CSCMETHOD CSC_LinkedListInitializeArray(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_BOOLEAN circular, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_PCVOID pElements, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable)
+CSC_STATUS CSCMETHOD CSC_LinkedListInitializeArray(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_BOOLEAN circular, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_PCVOID pElements, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable)
 {
     CSC_STATUS status = CSC_LinkedListIsValid(pThis);
 
@@ -369,6 +368,7 @@ CSC_STATUS CSCMETHOD CSC_LinkedListCopy(_Inout_ CSC_LinkedList* CONST pThis, _In
         return CSC_STATUS_INVALID_PARAMETER;
     }
 
+    CSC_LinkedListZeroMemory(&llBuffer);
     status = CSC_LinkedListInitialize(&llBuffer, pSrc->elementSize, pSrc->circular, pThis->pIAllocator, pSrc->pNestedContainerVTable);
 
     if (status != CSC_STATUS_SUCCESS)
@@ -545,6 +545,7 @@ CSC_STATUS CSCMETHOD CSC_LinkedListCopyArray(_Inout_ CSC_LinkedList* CONST pThis
         return CSC_STATUS_INVALID_PARAMETER;
     }
 
+    CSC_LinkedListZeroMemory(&llBuffer);
     status = CSC_LinkedListInitialize(&llBuffer, elementSize, circular, pThis->pIAllocator, pNestedContainerVTable);
 
     if (status != CSC_STATUS_SUCCESS)
@@ -620,6 +621,7 @@ static CSC_STATUS CSCMETHOD CSC_LinkedListFillImpl(_Inout_ CSC_LinkedList* CONST
         return CSC_STATUS_INVALID_PARAMETER;
     }
 
+    CSC_LinkedListZeroMemory(&llBuffer);
     status = CSC_LinkedListInitialize(&llBuffer, pThis->elementSize, pThis->circular, pThis->pIAllocator, pThis->pNestedContainerVTable);
 
     if (status != CSC_STATUS_SUCCESS)
@@ -677,6 +679,7 @@ static CSC_STATUS CSCMETHOD CSC_LinkedListFillImpl(_Inout_ CSC_LinkedList* CONST
             }
 
             pIterator = CSC_LinkedListGetElementFromLLNode((CONST CSC_LLNode* CONST)pLast);
+            CSC_MemoryUtilsSetZeroMemory(pIterator, llBuffer.elementSize);
             status = llBuffer.pNestedContainerVTable->pInitialize(pIterator, defaultValueElementSize, llBuffer.pIAllocator);
 
             if (status == CSC_STATUS_SUCCESS)
@@ -880,6 +883,7 @@ CSC_STATUS CSCMETHOD CSC_LinkedListFillRange(_Inout_ CSC_LinkedList* CONST pThis
             return CSC_STATUS_INVALID_PARAMETER;
         }
 
+        CSC_LinkedListZeroMemory(&llBuffer);
         status = CSC_LinkedListInitializeCopy(&llBuffer, pThis);
 
         if (status != CSC_STATUS_SUCCESS)
@@ -911,6 +915,7 @@ CSC_STATUS CSCMETHOD CSC_LinkedListFillRange(_Inout_ CSC_LinkedList* CONST pThis
     }
     else
     {
+        CSC_LinkedListZeroMemory(&llBuffer);
         status = CSC_LinkedListInitializeCopy(&llBuffer, pThis);
 
         if (status != CSC_STATUS_SUCCESS)
@@ -1002,6 +1007,7 @@ CSC_STATUS CSCMETHOD CSC_LinkedListReplaceRange(_Inout_ CSC_LinkedList* CONST pT
             }
         }
 
+        CSC_LinkedListZeroMemory(&llBuffer);
         status = CSC_LinkedListInitializeCopy(&llBuffer, pThis);
 
         if (status != CSC_STATUS_SUCCESS)
@@ -1034,6 +1040,7 @@ CSC_STATUS CSCMETHOD CSC_LinkedListReplaceRange(_Inout_ CSC_LinkedList* CONST pT
     }
     else
     {
+        CSC_LinkedListZeroMemory(&llBuffer);
         status = CSC_LinkedListInitializeCopy(&llBuffer, pThis);
 
         if (status != CSC_STATUS_SUCCESS)
@@ -1210,6 +1217,7 @@ static CSC_STATUS CSCMETHOD CSC_LinkedListInsertRangeImpl(_Inout_ CSC_LinkedList
         {
             pElementIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pElements + pThis->elementSize * iterator), csc_bit_IContainer);
             pIterator = CSC_LinkedListGetElementFromLLNode((CONST CSC_LLNode* CONST)pLast);
+            CSC_MemoryUtilsSetZeroMemory(pIterator, pThis->elementSize);
 
             status = pThis->pNestedContainerVTable->pInitialize(pIterator, pThis->pNestedContainerVTable->pGetElementSize(pElementIContainer), pThis->pIAllocator);
 
@@ -1488,6 +1496,7 @@ static CSC_STATUS CSCMETHOD CSC_LinkedListInsertListCopyImpl(_Inout_ CSC_LinkedL
             {
                 pIteratorIContainerSrc = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)CSC_LinkedListGetElementFromLLNode(pBuffer), csc_bit_IContainer);
                 pIterator = CSC_LinkedListGetElementFromLLNode((CONST CSC_LLNode* CONST)pLast);
+                CSC_MemoryUtilsSetZeroMemory(pIterator, pThis->elementSize);
 
                 status = pThis->pNestedContainerVTable->pInitialize(pIterator, pThis->pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), pThis->pIAllocator);
 
@@ -1973,6 +1982,7 @@ static CSC_STATUS CSCMETHOD CSC_LinkedListPopImpl(_Inout_ CSC_LinkedList* CONST 
         if (pThis->pNestedContainerVTable)
         {
             pElementIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)pElement, csc_bit_IContainer);
+            CSC_MemoryUtilsSetZeroMemory(pValue, pThis->elementSize);
             status = pThis->pNestedContainerVTable->pInitialize(pValue, pThis->pNestedContainerVTable->pGetElementSize((CONST CSC_IContainer*)pElementIContainer), pThis->pIAllocator);
 
             if (status != CSC_STATUS_SUCCESS)
@@ -2075,6 +2085,20 @@ static CSC_STATUS CSCMETHOD CSC_LinkedListPopImpl(_Inout_ CSC_LinkedList* CONST 
 }
 
 
+CSC_STATUS CSCMETHOD CSC_LinkedListAppendRange(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements)
+{
+    CONST CSC_STATUS status = CSC_LinkedListIsValid(pThis);
+
+    if (status != CSC_STATUS_SUCCESS)
+    {
+        return status;
+    }
+    else
+    {
+        return CSC_LinkedListInsertRangeImpl(pThis, pThis->elementCount, numOfElements, pElements);
+    }
+}
+
 CSC_STATUS CSCMETHOD CSC_LinkedListAppendCopy(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_LinkedList* CONST pSrc)
 {
     CONST CSC_STATUS status = CSC_LinkedListIsValid(pThis);
@@ -2101,6 +2125,21 @@ CSC_STATUS CSCMETHOD CSC_LinkedListAppendMove(_Inout_ CSC_LinkedList* CONST pThi
     {
         return CSC_LinkedListInsertMove(pThis, pThis->elementCount, pSrc);
     }
+}
+
+CSC_STATUS CSCMETHOD CSC_LinkedListPrependRange(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements)
+{
+    return CSC_LinkedListInsertRangeImpl(pThis, (CSC_SIZE_T)0, numOfElements, pElements);
+}
+
+CSC_STATUS CSCMETHOD CSC_LinkedListPrependCopy(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_LinkedList* CONST pSrc)
+{
+    return CSC_LinkedListInsertListCopyImpl(pThis, (CSC_SIZE_T)0, pSrc);
+}
+
+CSC_STATUS CSCMETHOD CSC_LinkedListPrependMove(_Inout_ CSC_LinkedList* CONST pThis, _Inout_ CSC_LinkedList* CONST pSrc)
+{
+    return CSC_LinkedListInsertMove(pThis, (CSC_SIZE_T)0, pSrc);
 }
 
 
@@ -2530,11 +2569,11 @@ static CSC_LinkedList* CSCMETHOD CSC_LinkedListIContainerGetObjectPointer(_In_ C
     }
     else
     {
-        return (CSC_LinkedList*)((CONST CSC_BYTE* CONST)pThis - (CSC_SIZE_T)offsetof(CSC_LinkedList, containerInterface));
+        return (CSC_LinkedList*)((CONST CSC_BYTE* CONST)pThis - CSC_OFFSETOF(CSC_LinkedList, containerInterface));
     }
 }
 
-static CSC_STATUS CSCMETHOD CSC_LinkedListIContainerInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pMemoryBaseAddress, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator)
+static CSC_STATUS CSCMETHOD CSC_LinkedListIContainerInitialize(_Inout_ CONST CSC_PVOID pMemoryBaseAddress, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator)
 {
     if (!pMemoryBaseAddress || !elementSize || !pIAllocator)
     {
@@ -2875,7 +2914,7 @@ static CSC_LinkedList* CSCMETHOD CSC_LinkedListIIterableGetObjectPointer(_In_ CO
     }
     else
     {
-        return (CSC_LinkedList*)((CONST CSC_BYTE* CONST)pThis - (CSC_SIZE_T)offsetof(CSC_LinkedList, iterableInterface));
+        return (CSC_LinkedList*)((CONST CSC_BYTE* CONST)pThis - CSC_OFFSETOF(CSC_LinkedList, iterableInterface));
     }
 }
 
@@ -2944,11 +2983,10 @@ static CSC_PVOID CSCMETHOD CSC_LinkedListIIterableNextElement(_In_ CONST CSC_IIt
         {
             pCurrentNode = (CSC_LLNode*)((CSC_BYTE* CONST)pCurrentElement - sizeof(CSC_LLNode));
         }
-        else
-        {
-            pNode = CSC_LinkedListAccessNodeImpl(pLinkedList, currentIndex + (CSC_SIZE_T)1, currentIndex, pCurrentNode);
-            return (pNode) ? CSC_LinkedListGetElementFromLLNode(pNode) : NULL;
-        }
+        
+        pNode = CSC_LinkedListAccessNodeImpl(pLinkedList, currentIndex + (CSC_SIZE_T)1, currentIndex, pCurrentNode);
+
+        return (pNode) ? CSC_LinkedListGetElementFromLLNode(pNode) : NULL;
     }
 }
 
@@ -2982,11 +3020,10 @@ static CSC_PVOID CSCMETHOD CSC_LinkedListIIterablePreviousElement(_In_ CONST CSC
         {
             pCurrentNode = (CSC_LLNode*)((CSC_BYTE* CONST)pCurrentElement - sizeof(CSC_LLNode));
         }
-        else
-        {
-            pNode = CSC_LinkedListAccessNodeImpl(pLinkedList, currentIndex - (CSC_SIZE_T)1, currentIndex, pCurrentNode);
-            return (pNode) ? CSC_LinkedListGetElementFromLLNode(pNode) : NULL;
-        }
+        
+        pNode = CSC_LinkedListAccessNodeImpl(pLinkedList, currentIndex - (CSC_SIZE_T)1, currentIndex, pCurrentNode);
+
+        return (pNode) ? CSC_LinkedListGetElementFromLLNode(pNode) : NULL;
     }
 }
 
@@ -3006,11 +3043,10 @@ static CSC_PVOID CSCMETHOD CSC_LinkedListIIterableGetElementAt(_In_ CONST CSC_II
         {
             pCurrentNode = (CSC_LLNode*)((CSC_BYTE* CONST)pCurrentElement - sizeof(CSC_LLNode));
         }
-        else
-        {
-            pNode = CSC_LinkedListAccessNodeImpl(pLinkedList, index, currentIndex, pCurrentNode);
-            return (pNode) ? CSC_LinkedListGetElementFromLLNode(pNode) : NULL;
-        }
+        
+        pNode = CSC_LinkedListAccessNodeImpl(pLinkedList, index, currentIndex, pCurrentNode);
+
+        return (pNode) ? CSC_LinkedListGetElementFromLLNode(pNode) : NULL;
     }
 }
 
