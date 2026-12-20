@@ -24,12 +24,18 @@ However, this practice is highly discouraged and should only be utilized by expe
 The initialization method is called through the virtual table pointer, which is passed to the initializer of the container when container nesting is used.
 */
 
+#ifndef CSC_FLAT_INCLUDE
 /* Include the current configuration of the library containing various type definitions and other things. */
 #include "../Configuration/Configuration.h"
 /* Include the IAllocator interface as every container requires an allocator. */
 #include "IAllocator.h"
 /* Include the string utilities which define the invalid string length, which is used to define the invalid length and index of containers and their elements. */
 #include "../Utils/StringUtils.h"
+#else
+#include "Configuration.h"
+#include "IAllocator.h"
+#include "StringUtils.h"
+#endif
 
 #define CSC_CONTAINER_INVALID_LENGTH CSC_STRING_INVALID_LENGTH
 #define CSC_CONTAINER_INVALID_INDEX CSC_CONTAINER_INVALID_LENGTH

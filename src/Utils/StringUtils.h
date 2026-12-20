@@ -23,8 +23,12 @@ Keep in mind that this library isn't aware of the endianness, hence any data tha
 must be converted to the native endianness before utilizing the functions provided by this library.
 */
 
+#ifndef CSC_FLAT_INCLUDE
 /* Include the current configuration of the library containing various type definitions and other things. */
 #include "../Configuration/Configuration.h"
+#else
+#include "Configuration.h"
+#endif
 
 /* Definition of invalid string length and invalid index into a string. */
 #define CSC_STRING_INVALID_LENGTH (CSC_SIZE_T)-1

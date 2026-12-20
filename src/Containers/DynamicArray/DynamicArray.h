@@ -62,6 +62,7 @@ Be aware of dangling pointers due to operations on the container that cause real
 Hence always make sure to keep track of the operations that you are performing and use the *AccessElement method to update pointers if necessary.
 */
 
+#ifndef CSC_FLAT_INCLUDE
 /* Include the current configuration of the library containing various type definitions and other things. */
 #include "../../Configuration/Configuration.h"
 /* Include the IAllocator interface as the DynamicArray needs access to the interface and its methods. */
@@ -74,6 +75,14 @@ Hence always make sure to keep track of the operations that you are performing a
 #include "../../Interfaces/IIterable.h"
 /* Include the IIterator interface as the DynamicArray needs access to the interface and its methods. */
 #include "../../Interfaces/IIterator.h"
+#else
+#include "Configuration.h"
+#include "IAllocator.h"
+#include "IBaseInterface.h"
+#include "IContainer.h"
+#include "IIterable.h"
+#include "IIterator.h"
+#endif
 
 /* Definition of DynamicArray type. */
 typedef struct S_CSC_DynamicArray 

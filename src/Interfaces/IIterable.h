@@ -13,10 +13,15 @@ The interface is usually invoked by an object that supports the IIterator interf
 Instead the dedicated methods of the objects that implement the IIterator interface should be used to traverse the IIterable object.
 */
 
+#ifndef CSC_FLAT_INCLUDE
 /* Include the current configuration of the library containing various type definitions and other things. */
 #include "../Configuration/Configuration.h"
 /* Include the IIterator interface as the IIterable interface requires working with IIterator. */
 #include "IIterator.h"
+#else
+#include "Configuration.h"
+#include "IIterator.h"
+#endif
 
 /* Predecleration of the CSC_IIterable type to be able to create the function pointer types for the methods that the interface implements. */
 struct S_CSC_IIterable;

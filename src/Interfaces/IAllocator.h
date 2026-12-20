@@ -16,8 +16,12 @@ If such a primitive does not exist for a given allocator, it can be easily imple
 Implemented allocators are expected to allocate memory on at least 16-Byte alignment. 
 */
 
+#ifndef CSC_FLAT_INCLUDE
 /* Include the current configuration of the library containing various type definitions and other things. */
 #include "../Configuration/Configuration.h"
+#else
+#include "Configuration.h"
+#endif
 
 /* Predecleration of the CSC_IAllocator type to be able to create the function pointer types for the methods that the interface implements. */
 struct S_CSC_IAllocator;

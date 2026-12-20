@@ -85,8 +85,12 @@ Be aware of dangling pointers due to operations on the container that cause real
 Hence always make sure to keep track of the operations that you are performing and use the *AccessElement method to update pointers if necessary.
 */
 
+#ifndef CSC_FLAT_INCLUDE
 /* Include the DynamicArray type as it's used as a member of AString and provides the other necessary includes. */
 #include "../DynamicArray/DynamicArray.h"
+#else
+#include "DynamicArray.h"
+#endif
 
 /* Definition of AString type. */
 typedef struct S_CSC_AString

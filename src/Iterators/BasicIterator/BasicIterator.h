@@ -29,6 +29,7 @@ Keep in mind that this will destroy the iterator object itself, making it unusab
 In such a case the use of the CSC_BasicIteratorUnregisterIterable method should be preferred.
 */
 
+#ifndef CSC_FLAT_INCLUDE
 /* Include the current configuration of the library containing various type definitions and other things. */
 #include "../../Configuration/Configuration.h"
 /* Include the IBaseInterface as the BasicIterator needs it to implement its own IIterator interface. */
@@ -37,6 +38,12 @@ In such a case the use of the CSC_BasicIteratorUnregisterIterable method should 
 #include "../../Interfaces/IIterator.h"
 /* Include the IIterable interface as the BasicIterator requires working with the IIterable interface. */
 #include "../../Interfaces/IIterable.h"
+#else
+#include "Configuration.h"
+#include "IBaseInterface.h"
+#include "IIterator.h"
+#include "IIterable.h"
+#endif
 
 /* Definition of BasicIterator type. */
 typedef struct S_CSC_BasicIterator

@@ -18,10 +18,15 @@ For special needs the MemoryUtils additionally expose the *Basic functions, whic
 even when size based optimization is enabled.
 */
 
+#ifndef CSC_FLAT_INCLUDE
 /* Include the current configuration of the library containing various type definitions and other things. */
 #include "../Configuration/Configuration.h"
 /* Include the IAllocator interface as some of the swap functions require dynamic memory allocation. */
 #include "../Interfaces/IAllocator.h"
+#else
+#include "Configuration.h"
+#include "IAllocator.h"
+#endif
 
 /* Helper function for copying memory from a source to a destination and a given size byte-by-byte. */
 /* Returns CSC_STATUS_SUCCESS on success, otherwise an error code is returned. */
