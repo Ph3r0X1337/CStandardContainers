@@ -25,16 +25,18 @@ The container combats the need for reallocations due to growing / shrinking by i
 - Shrinking when the size shrinks below a value where the difference to the reserved memory is greater than a linear allocation unit to introduce a hysteresis to the linear growth
 
 To instantiate an instance of DynamicArray, you must call one of the DynamicArrayInitialize* methods.
+Using the initialization methods requires passing a zeroed-out instance of the DynamicArray type, which will be initialized by the initialization methods.
+A failure to do so might work but is considered undefined behaviour by the C standard, hence it is not recommended to do so.
 It is important to pass the IContainer virtual table pointer, if the DynamicArray instance is supposed to store elements of the type of that container.
 If the elements supposed to be stored are of a POD type (plain old data, no nested resources), you should supply a null pointer for the virtual table pointer parameter.
 Keep in mind, that when using container nesting, it is mandatory to provide (a) valid element(s) for any methods that require element insertion.
 In contrast, when using the DynamicArray to store POD elements, you can simply provide a null pointer as "default value", 
 in which case the memory of the inserted elements will simply be zeroed out.
 
-Once done using an instance of the DynamicArray type, the CSC_DynamicArrayDestroy method should be used to invoke destruction of the object.
+Once done using an instance of the DynamicArray type, the DynamicArrayDestroy method should be used to invoke destruction of the object.
 Keep in mind that invoking this method will destroy the DynamicArray object, hence you must call one of the DynamicArrayInitialize* methods to use it again.
-If the DynamicArray instance should be switched to storing a different type of elements, it is possible to utilize the CSC_DynamicArrayMove,
-CSC_DynamicArrayCopy or CSC_DynamicArrayCopyArray method to change the underlying element type and the contents of the container if needed.
+If the DynamicArray instance should be switched to storing a different type of elements, it is possible to utilize the DynamicArrayMove,
+DynamicArrayCopy or DynamicArrayCopyArray method to change the underlying element type and the contents of the container if needed.
 
 The DynamicArray type itself implements the IBaseInterface, the IContainer interface and the IIterable interface.
 The IBaseInterface must be implemented by the type as this is the foundation of the runtime-polymorphism built by the CSC library.
@@ -89,6 +91,7 @@ typedef struct S_CSC_DynamicArray
 } CSC_DynamicArray;
 
 /* Basic initialization method, instantiating a DynamicArray instance as an empty container. */
+/* It is mandatory to pass a zeroed-out instance of the DynamicArray type, which will be initialized by the method. */
 /* Invoking an initialization method on an already initialized instance will fail, just like supplying an element size of zero or an element size bigger than supported. */
 /* The method will setup the internal metadata of the DynamicArray instance, it will not allocate any memory as an empty container is requested. */
 /* The parameter elementSize expects the size of a single element to store in bytes. */
@@ -97,15 +100,18 @@ typedef struct S_CSC_DynamicArray
 /* This allows the container to perform runtime type checking for non-POD types. */
 CSC_STATUS CSCMETHOD CSC_DynamicArrayInitialize(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
 /* Initialization method, which instantiates a DynamicArray instance as a container with numOfElements amount of elements. */
+/* It is mandatory to pass a zeroed-out instance of the DynamicArray type, which will be initialized by the method. */
 /* All the elements are initialized to the default value, which is an optional parameter for POD types. */
 /* For POD types, passing a null pointer for the default value will result in the corresponding memory being zeroed. */
 /* For nested IContainer elements, passing a valid, initialized default value is mandatory, the same applies to the nested IContainer virtual table pointer parameter. */
 CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeSize(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
 /* Copy initialization method, which will perform a deep copy on the source object parameter. */
+/* It is mandatory to pass a zeroed-out instance of the DynamicArray type, which will be initialized by the method. */
 /* This method will make the initialized object use the same IAllocator interface as the source object. */
-/* If this behaviour is not desired, you should consider using the basic initialization with the preferred IAllocator, and perform a copy with CSC_DynamicArrayCopy to preserve the IAllocator from initialization. */
+/* If this behaviour is not desired, you should consider using the basic initialization with the preferred IAllocator, and perform a copy with DynamicArrayCopy to preserve the IAllocator from initialization. */
 CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeCopy(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc);
 /* Initialization method, which instantiates a DynamicArray instance as a container with numOfElements amount of elements. */
+/* It is mandatory to pass a zeroed-out instance of the DynamicArray type, which will be initialized by the method. */
 /* This method works similar to the size based initialization, with the difference that instead of passing a default value, you can pass an array of values to initialize the elements. */
 /* Again it is possible to pass a null pointer for the pElements parameter for POD types, but for nested IContainer types supplying an array of numOfElements of initialized, valid objects is mandatory. */
 /* Just like in the other initialization methods it is mandatory to supply the nested IContainer virtual table pointer for non-POD types. */
@@ -124,7 +130,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayResize(_Inout_ CSC_DynamicArray* CONST pThi
 /* That behaviour is optimal for instances, whose element count changes a lot frequently. */
 /* This favours performance with the cost of a potentially slightly bigger memory footprint. */
 CSC_STATUS CSCMETHOD CSC_DynamicArrayLazyResize(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue);
-/* Method used to reserve space for numElements amount of elements, allowing to increase the element capacity of the DynamicArray instance without affecting the element count. */
+/* Method used to reserve space for numOfElements amount of elements, allowing to increase the element capacity of the DynamicArray instance without affecting the element count. */
 /* The behaviour is optimal for reserving space for elements when the future element count is either already known or can be roughly estimated. */
 /* This allows a big performance optimization by preventing multiple upcoming allocations due to push operations or insertions. */
 /* Reserve is only able to expand the capacity, if the calculated capacity is smaller or the same as the current capacity, the method will practically result in a no-op. */
@@ -134,7 +140,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayShrinkToFit(_Inout_ CSC_DynamicArray* CONST
 
 /* Destructor method for the DynamicArray type. */
 /* The method first destroys the elements, if they are of a non-POD type, then it frees the memory and finally destroys the DynamicArray instance itself. */
-/* Destruction will fail when used on uninitialized or already destroyed objects. */
+/* After successful destruction the instance is zeroed out and can be safely reused, destruction will fail when used on uninitialized or already destroyed objects. */
 CSC_STATUS CSCMETHOD CSC_DynamicArrayDestroy(_Inout_ CSC_DynamicArray* CONST pThis);
 /* Method used to destroy all elements and free the allocated memory. */
 /* The type metadata is preserved, hence the object stays valid. */
@@ -283,7 +289,7 @@ CSC_PVOID CSCMETHOD CSC_DynamicArrayData(_In_ CONST CSC_DynamicArray* CONST pThi
 
 /* Method used to check whether the DynamicArray instance is currently not holding any elements. */
 /* Keep in mind that the method returns a value of type CSC_STATUS, which shouldn't be interpreted as a boolean value. */
-/* If the instance is empty, the method will return CSC_STATUS_SUCCESS, whereas it will return CSC_STATUS_GENERAL failure, if the instance is holding any elements. */
+/* If the instance is empty, the method will return CSC_STATUS_SUCCESS, whereas it will return CSC_STATUS_GENERAL_FAILURE, if the instance is holding any elements. */
 /* When the supplied instance is invalid, the return value will be CSC_STATUS_INVALID_PARAMETER. */
 CSC_STATUS CSCMETHOD CSC_DynamicArrayIsEmpty(_In_ CONST CSC_DynamicArray* CONST pThis);
 /* Method used to check whether the DynamicArray instance is a valid, initialized instance. */
@@ -316,7 +322,7 @@ CSC_IContainer* CSCMETHOD CSC_DynamicArrayGetIContainer(_In_ CONST CSC_DynamicAr
 /* The IIterable interface pointer can further be used to treat the instance as a generic IIterable instance, such as when binding an iterator to the instance. */
 /* Supplying an invalid instance will result in the return of a null pointer. */
 CSC_IIterable* CSCMETHOD CSC_DynamicArrayGetIIterable(_In_ CONST CSC_DynamicArray* CONST pThis);
-/* Method used to obtain the pointer to the IAllocator interface that the instance utilizes. */
+/* Method used to obtain the pointer to the IAllocator interface that the DynamicArray instance utilizes. */
 /* Supplying an invalid instance will result in the return of a null pointer. */
 CSC_IAllocator* CSCMETHOD CSC_DynamicArrayGetIAllocator(_In_ CONST CSC_DynamicArray* CONST pThis);
 /* Method used to query the pointer to the nested IContainer virtual table, which is part of the metadata to represent the underlying type. */
@@ -325,7 +331,7 @@ CSC_IAllocator* CSCMETHOD CSC_DynamicArrayGetIAllocator(_In_ CONST CSC_DynamicAr
 CONST CSC_IContainerVirtualTable* CSCMETHOD CSC_DynamicArrayGetNestedContainerVTable(_In_ CONST CSC_DynamicArray* CONST pThis);
 
 /* Function used to obtain a pointer to the IContainer virtual table of the DynamicArray type. */
-/* As this a function and not a method, a DynamicArray instance is not required to query the pointer to the virtual table. */
+/* As this is a function and not a method, a DynamicArray instance is not required to query the pointer to the virtual table. */
 /* Querying the pointer is necessary when using the DynamicArray type as a nested container in another container. */
 /* Alternatively, a pointer to the IContainer interface of an existing DynamicArray instance can also be used to obtain the pointer, through the IContainer interface. */
 CONST CSC_IContainerVirtualTable* CSCAPI CSC_DynamicArrayGetIContainerVTable();

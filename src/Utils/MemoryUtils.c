@@ -1339,7 +1339,7 @@ CSC_STATUS CSCAPI CSC_MemoryUtilsSwapValuesHeap(_Inout_ CONST CSC_PVOID pFirst, 
 
     if (!pBuffer)
     {
-        return CSC_STATUS_GENERAL_FAILURE;
+        return CSC_STATUS_MEMORY_NOT_ALLOCATED;
     }
 
     status = CSC_MemoryUtilsCopyMemory(pBuffer, pFirst, size);

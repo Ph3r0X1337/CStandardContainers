@@ -53,11 +53,12 @@ typedef struct S_CSC_BasicIterator
 } CSC_BasicIterator;
 
 /* Initialization method of the basic iterator type. */
+/* It is mandatory to pass a zeroed-out instance of the BasicIterator type, which will be initialized by the method. */
 /* Sets up the internal data of a valid basic iterator object, the method will fail on already initialized objects. */
 CSC_STATUS CSCMETHOD CSC_BasicIteratorInitialize(_Inout_ CSC_BasicIterator* CONST pThis);
 /* Object destructor of the basic iterator type. */
 /* Invalidates the active iteration (if it exists), unregisters the iterator from a bound iterable (if it exists) and destructs the iterator instance. */
-/* Destruction will fail when used on uninitialized or already destroyed objects. */
+/* After successful destruction the instance is zeroed out and can be safely reused, destruction will fail when used on uninitialized or already destroyed objects. */
 CSC_STATUS CSCMETHOD CSC_BasicIteratorDestroy(_Inout_ CSC_BasicIterator* CONST pThis);
 
 /* Method used to bind to an object implementing the IIterable interface. */
