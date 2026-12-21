@@ -158,7 +158,7 @@ typedef unsigned char CSC_BOOLEAN;
 #define CSC_STATUS_NOT_IMPLEMENTED -5l
 
 /* Definition of the null pointer. */
-#define NULL 0
+#define NULL ((void*)0)
 
 /* Definition of the values true and false for the CSC_BOOLEAN type. */
 #define FALSE 0
