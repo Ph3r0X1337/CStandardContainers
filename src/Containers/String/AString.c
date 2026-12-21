@@ -838,20 +838,20 @@ CSC_STATUS CSCMETHOD CSC_AStringPrependString(_Inout_ CSC_AString* CONST pThis, 
 
 static CSC_STATUS CSCAPI CSC_AStringValidateFormatFlags(_In_ CONST CSC_AStringFormatFlags formatFlags)
 {
-    CONST CSC_BOOLEAN hex_digits = (CSC_BOOLEAN)((formatFlags & csc_aff_hex_digits) ? TRUE : FALSE);
-    CONST CSC_BOOLEAN hex_prefix = (CSC_BOOLEAN)((formatFlags & csc_aff_hex_prefix) ? TRUE : FALSE);
-    CONST CSC_BOOLEAN hex_uppercase = (CSC_BOOLEAN)((formatFlags & csc_aff_hex_uppercase) ? TRUE : FALSE);
-    CONST CSC_BOOLEAN binary_digits = (CSC_BOOLEAN)((formatFlags & csc_aff_binary_digits) ? TRUE : FALSE);
-    CONST CSC_BOOLEAN binary_prefix = (CSC_BOOLEAN)((formatFlags & csc_aff_binary_prefix) ? TRUE : FALSE);
-    CONST CSC_BOOLEAN left_align = (CSC_BOOLEAN)((formatFlags & csc_aff_left_align) ? TRUE : FALSE);
-    CONST CSC_BOOLEAN zero_padding = (CSC_BOOLEAN)((formatFlags & csc_aff_zero_padding) ? TRUE : FALSE);
+    CONST CSC_BOOLEAN hex_digits = (CSC_BOOLEAN)((formatFlags & CSC_AFF_HEX_DIGITS) ? TRUE : FALSE);
+    CONST CSC_BOOLEAN hex_prefix = (CSC_BOOLEAN)((formatFlags & CSC_AFF_HEX_PREFIX) ? TRUE : FALSE);
+    CONST CSC_BOOLEAN hex_uppercase = (CSC_BOOLEAN)((formatFlags & CSC_AFF_HEX_UPPERCASE) ? TRUE : FALSE);
+    CONST CSC_BOOLEAN binary_digits = (CSC_BOOLEAN)((formatFlags & CSC_AFF_BINARY_DIGITS) ? TRUE : FALSE);
+    CONST CSC_BOOLEAN binary_prefix = (CSC_BOOLEAN)((formatFlags & CSC_AFF_BINARY_PREFIX) ? TRUE : FALSE);
+    CONST CSC_BOOLEAN left_align = (CSC_BOOLEAN)((formatFlags & CSC_AFF_LEFT_ALIGN) ? TRUE : FALSE);
+    CONST CSC_BOOLEAN zero_padding = (CSC_BOOLEAN)((formatFlags & CSC_AFF_ZERO_PADDING) ? TRUE : FALSE);
 
     if (hex_digits && binary_digits || hex_prefix && !hex_digits || hex_uppercase && !hex_digits || binary_prefix && !binary_digits || left_align && zero_padding)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
 
-    if (formatFlags & ~(csc_aff_hex_digits | csc_aff_hex_prefix | csc_aff_hex_uppercase | csc_aff_binary_digits | csc_aff_binary_prefix | csc_aff_left_align | csc_aff_zero_padding))
+    if (formatFlags & ~(CSC_AFF_HEX_DIGITS | CSC_AFF_HEX_PREFIX | CSC_AFF_HEX_UPPERCASE | CSC_AFF_BINARY_DIGITS | CSC_AFF_BINARY_PREFIX | CSC_AFF_LEFT_ALIGN | CSC_AFF_ZERO_PADDING))
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
@@ -924,7 +924,7 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
     {
         tempValue = value;
 
-        if (formatFlags & csc_aff_hex_digits)
+        if (formatFlags & CSC_AFF_HEX_DIGITS)
         {
             do
             {
@@ -936,7 +936,7 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
                 }
                 else
                 {
-                    tempChar = tempChar - (CSC_CHAR)10 + ((formatFlags & csc_aff_hex_uppercase) ? (CSC_CHAR)'A' : (CSC_CHAR)'a');
+                    tempChar = tempChar - (CSC_CHAR)10 + ((formatFlags & CSC_AFF_HEX_UPPERCASE) ? (CSC_CHAR)'A' : (CSC_CHAR)'a');
                 }
 
                 tempValue /= (CSC_UINT)16;
@@ -944,7 +944,7 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
 
             } while (tempValue > 0 && status == CSC_STATUS_SUCCESS);
         }
-        else if (formatFlags & csc_aff_binary_digits)
+        else if (formatFlags & CSC_AFF_BINARY_DIGITS)
         {
             do
             {
@@ -971,7 +971,7 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
         return status;
     }
 
-    if (!preferredWidth && !sign && !(formatFlags & (csc_aff_hex_prefix | csc_aff_binary_prefix)))
+    if (!preferredWidth && !sign && !(formatFlags & (CSC_AFF_HEX_PREFIX | CSC_AFF_BINARY_PREFIX)))
     {
         return CSC_DynamicArrayReverse(pSequenceBuffer); 
     }
@@ -979,7 +979,7 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
     canonicalLength = CSC_DynamicArrayGetSize(pSequenceBuffer);
     lengthWithPrefix = canonicalLength;
 
-    if (formatFlags & (csc_aff_hex_prefix | csc_aff_binary_prefix))
+    if (formatFlags & (CSC_AFF_HEX_PREFIX | CSC_AFF_BINARY_PREFIX))
     {
         lengthWithPrefix += (CSC_SIZE_T)2;
     }
@@ -990,11 +990,11 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
 
     if (lengthWithPrefix > canonicalLength)
     {
-        if (formatFlags & csc_aff_hex_prefix)
+        if (formatFlags & CSC_AFF_HEX_PREFIX)
         {
             status = CSC_DynamicArrayAppendRange(pSequenceBuffer, (CSC_SIZE_T)2, (CSC_PCVOID)&prefixes[1]);
         }
-        else if (formatFlags & csc_aff_binary_prefix)
+        else if (formatFlags & CSC_AFF_BINARY_PREFIX)
         {
             status = CSC_DynamicArrayAppendRange(pSequenceBuffer, (CSC_SIZE_T)2, (CSC_PCVOID)&prefixes[3]);
         }
@@ -1011,7 +1011,7 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
 
     if (lengthWithPrefix < preferredWidth)
     {
-        if (formatFlags & csc_aff_left_align)
+        if (formatFlags & CSC_AFF_LEFT_ALIGN)
         {
             status = CSC_DynamicArrayPrependRange(pSequenceBuffer, preferredWidth - lengthWithPrefix, (CSC_PCVOID)NULL);
 
@@ -1025,7 +1025,7 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
         }
         else
         {
-            if (formatFlags & csc_aff_zero_padding)
+            if (formatFlags & CSC_AFF_ZERO_PADDING)
             {
                 status = CSC_DynamicArrayInsertRange(pSequenceBuffer, canonicalLength, preferredWidth - lengthWithPrefix, (CSC_PCVOID)NULL);
 
@@ -1067,7 +1067,7 @@ CSC_STATUS CSCMETHOD CSC_AStringInsertInt(_Inout_ CSC_AString* CONST pThis, _In_
     CSC_UINT unsignedValue;
     CSC_BOOLEAN sign = (CSC_BOOLEAN)((value < (CSC_INT)0) ? TRUE : FALSE);
 
-    if (formatFlags & (csc_aff_hex_digits | csc_aff_binary_digits))
+    if (formatFlags & (CSC_AFF_HEX_DIGITS | CSC_AFF_BINARY_DIGITS))
     {
         sign = (CSC_BOOLEAN)FALSE;
         unsignedValue = *(CONST CSC_UINT* CONST)&value;

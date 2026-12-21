@@ -115,17 +115,16 @@ typedef struct S_CSC_AString
 /* Zero padding will insert the padding characters between the prefix (if any, including sign for signed integers) and the digits. */
 /* Default padding will use spaces which will be inserted on the left or the right of the generated sequence (including the prefix) depending on the alignment. */
 /* Look below to get more information on the available format flags and their usage. */
-typedef enum E_CSC_AStringFormatFlags
-{
-    csc_aff_none = 0x0,
-    csc_aff_hex_digits = 0x1,       /* Not combinable with csc_aff_binary_digits */
-    csc_aff_hex_prefix = 0x2,       /* Only allowed with csc_aff_hex_digits */
-    csc_aff_hex_uppercase = 0x4,    /* Only allowed with csc_aff_hex_digits */
-    csc_aff_binary_digits = 0x8,    /* Not combinable with csc_aff_hex_digits */
-    csc_aff_binary_prefix = 0x10,   /* Only allowed with csc_aff_binary_digits */
-    csc_aff_left_align = 0x20,
-    csc_aff_zero_padding = 0x40     /* Not combinable with csc_aff_left_align */
-} CSC_AStringFormatFlags;
+typedef CSC_SIZE_T CSC_AStringFormatFlags;
+
+#define CSC_AFF_NONE (CSC_AStringFormatFlags)0x0
+#define CSC_AFF_HEX_DIGITS (CSC_AStringFormatFlags)(1 << 0)     /* Not combinable with CSC_AFF_BINARY_DIGITS */
+#define CSC_AFF_HEX_PREFIX (CSC_AStringFormatFlags)(1 << 1)     /* Only allowed with CSC_AFF_HEX_DIGITS */
+#define CSC_AFF_HEX_UPPERCASE (CSC_AStringFormatFlags)(1 << 2)  /* Only allowed with CSC_AFF_HEX_DIGITS */
+#define CSC_AFF_BINARY_DIGITS (CSC_AStringFormatFlags)(1 << 3)  /* Not combinable with CSC_AFF_HEX_DIGITS */
+#define CSC_AFF_BINARY_PREFIX (CSC_AStringFormatFlags)(1 << 4)  /* Only allowed with CSC_AFF_BINARY_DIGITS */
+#define CSC_AFF_LEFT_ALIGN (CSC_AStringFormatFlags)(1 << 5)
+#define CSC_AFF_ZERO_PADDING (CSC_AStringFormatFlags)(1 << 6)   /* Not combinable with CSC_AFF_LEFT_ALIGN */
 
 /* Basic initialization method, instantiating an AString instance holding an empty string. */
 /* It is mandatory to pass a zeroed-out instance of the AString type, which will be initialized by the method. */
