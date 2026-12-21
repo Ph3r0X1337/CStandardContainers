@@ -2,7 +2,7 @@
 #define CSC_INCLUDE
 
 /* CSC_FLAT_INCLUDE can be commented out to use the regular folder structure of the CSC source, expecting header files in corresponding directories. */
-#define CSC_FLAT_INCLUDE
+/* #define CSC_FLAT_INCLUDE */
 
 #ifndef CSC_FLAT_INCLUDE
 
