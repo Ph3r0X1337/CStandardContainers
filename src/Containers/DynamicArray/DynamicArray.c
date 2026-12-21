@@ -3444,6 +3444,11 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerSwapValues(_Inout_ CSC_ICo
 
     if (pDynamicArray->pNestedContainerVTable)
     {
+        if (!CSC_IAllocatorIsUsable(pDynamicArray->pIAllocator))
+        {
+            return CSC_STATUS_GENERAL_FAILURE;
+        }
+
         CSC_DynamicArrayZeroMemory(&arrayBuffer);
         status = CSC_DynamicArrayInitializeCopyImpl(&arrayBuffer, pDynamicArray, (CSC_BOOLEAN)FALSE);
 
