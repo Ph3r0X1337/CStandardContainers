@@ -96,7 +96,7 @@ CSC_PVOID CSCMETHOD CSC_IContainerAccessElement(_In_ CONST CSC_IContainer* CONST
 {
     if (!pThis || !pThis->pIContainerVirtualTable || !pThis->pIContainerVirtualTable->pAccessElement)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {

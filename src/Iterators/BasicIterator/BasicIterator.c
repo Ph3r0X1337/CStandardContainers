@@ -45,7 +45,7 @@ static CSC_STATUS CSCMETHOD CSC_BasicIteratorZeroMemory(_Out_ CSC_BasicIterator*
     pThis->elementSize = (CSC_SIZE_T)0;
     pThis->currentIndex = (CSC_SIZE_T)0;
 
-    pThis->pCurrentElement = NULL;
+    pThis->pCurrentElement = (CSC_PVOID)NULL;
 
     pThis->pIIterable = (CSC_IIterable*)NULL;
 
@@ -74,7 +74,7 @@ CSC_STATUS CSCMETHOD CSC_BasicIteratorInitialize(_Inout_ CSC_BasicIterator* CONS
     pThis->currentIndex = CSC_ITERATOR_INVALID_INDEX;
     pThis->elementCount = CSC_ITERATOR_INVALID_LENGTH;
     pThis->elementSize = (CSC_SIZE_T)0;
-    pThis->pCurrentElement = NULL;
+    pThis->pCurrentElement = (CSC_PVOID)NULL;
     pThis->iterationValid = (CSC_BOOLEAN)FALSE;
     pThis->initialized = (CSC_BOOLEAN)TRUE;
 
@@ -180,7 +180,7 @@ CSC_PVOID CSCMETHOD CSC_BasicIteratorFirstElement(_Inout_ CSC_BasicIterator* CON
 
     if (CSC_BasicIteratorIsValid(pThis) != CSC_STATUS_SUCCESS || !pThis->pIIterable)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
 
     if (!pThis->iterationValid)
@@ -190,14 +190,14 @@ CSC_PVOID CSCMETHOD CSC_BasicIteratorFirstElement(_Inout_ CSC_BasicIterator* CON
 
         if (!elementSize || !elementCount || elementCount == CSC_ITERATOR_INVALID_LENGTH)
         {
-            return NULL;
+            return (CSC_PVOID)NULL;
         }
 
         pElement = CSC_IIterableFirstElement(pThis->pIIterable);
 
         if (!pElement)
         {
-            return NULL;
+            return (CSC_PVOID)NULL;
         }
 
         pThis->elementSize = elementSize;
@@ -213,7 +213,7 @@ CSC_PVOID CSCMETHOD CSC_BasicIteratorFirstElement(_Inout_ CSC_BasicIterator* CON
         if (!pElement)
         {
             CSC_BasicIteratorInvalidateIteration(pThis);
-            return NULL;
+            return (CSC_PVOID)NULL;
         }
         else
         {
@@ -228,7 +228,7 @@ CSC_PVOID CSCMETHOD CSC_BasicIteratorNextElement(_Inout_ CSC_BasicIterator* CONS
 {
     if (CSC_BasicIteratorIsValid(pThis) != CSC_STATUS_SUCCESS || !pThis->pIIterable || !pThis->iterationValid)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
 
     pThis->pCurrentElement = CSC_IIterableNextElement(pThis->pIIterable, pThis->currentIndex, (CSC_PCVOID)pThis->pCurrentElement);
@@ -236,7 +236,7 @@ CSC_PVOID CSCMETHOD CSC_BasicIteratorNextElement(_Inout_ CSC_BasicIterator* CONS
     if (!pThis->pCurrentElement)
     {
         CSC_BasicIteratorInvalidateIteration(pThis);
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -252,7 +252,7 @@ CSC_PVOID CSCMETHOD CSC_BasicIteratorLastElement(_Inout_ CSC_BasicIterator* CONS
 
     if (CSC_BasicIteratorIsValid(pThis) != CSC_STATUS_SUCCESS || !pThis->pIIterable)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
 
     if (!pThis->iterationValid)
@@ -262,14 +262,14 @@ CSC_PVOID CSCMETHOD CSC_BasicIteratorLastElement(_Inout_ CSC_BasicIterator* CONS
 
         if (!elementSize || !elementCount || elementCount == CSC_ITERATOR_INVALID_LENGTH)
         {
-            return NULL;
+            return (CSC_PVOID)NULL;
         }
 
         pElement = CSC_IIterableLastElement(pThis->pIIterable);
 
         if (!pElement)
         {
-            return NULL;
+            return (CSC_PVOID)NULL;
         }
 
         pThis->elementSize = elementSize;
@@ -285,7 +285,7 @@ CSC_PVOID CSCMETHOD CSC_BasicIteratorLastElement(_Inout_ CSC_BasicIterator* CONS
         if (!pElement)
         {
             CSC_BasicIteratorInvalidateIteration(pThis);
-            return NULL;
+            return (CSC_PVOID)NULL;
         }
         else
         {
@@ -300,13 +300,13 @@ CSC_PVOID CSCMETHOD CSC_BasicIteratorPreviousElement(_Inout_ CSC_BasicIterator* 
 {
     if (CSC_BasicIteratorIsValid(pThis) != CSC_STATUS_SUCCESS || !pThis->pIIterable || !pThis->iterationValid)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
 
     if (!pThis->currentIndex)
     {
         CSC_BasicIteratorInvalidateIteration(pThis);
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
 
     pThis->pCurrentElement = CSC_IIterablePreviousElement(pThis->pIIterable, pThis->currentIndex, (CSC_PCVOID)pThis->pCurrentElement);
@@ -314,7 +314,7 @@ CSC_PVOID CSCMETHOD CSC_BasicIteratorPreviousElement(_Inout_ CSC_BasicIterator* 
     if (!pThis->pCurrentElement)
     {
         CSC_BasicIteratorInvalidateIteration(pThis);
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -330,7 +330,7 @@ CSC_PVOID CSCMETHOD CSC_BasicIteratorMoveToIndex(_Inout_ CSC_BasicIterator* CONS
 
     if (CSC_BasicIteratorIsValid(pThis) != CSC_STATUS_SUCCESS || !pThis->pIIterable)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
 
     if (!pThis->iterationValid)
@@ -340,14 +340,14 @@ CSC_PVOID CSCMETHOD CSC_BasicIteratorMoveToIndex(_Inout_ CSC_BasicIterator* CONS
 
         if (!elementSize || !elementCount || elementCount == CSC_ITERATOR_INVALID_LENGTH || index >= elementCount)
         {
-            return NULL;
+            return (CSC_PVOID)NULL;
         }
 
         pElement = CSC_IIterableGetElementAt(pThis->pIIterable, index, CSC_ITERATOR_INVALID_INDEX, (CSC_PCVOID)NULL);
 
         if (!pElement)
         {
-            return NULL;
+            return (CSC_PVOID)NULL;
         }
 
         pThis->elementSize = elementSize;
@@ -363,7 +363,7 @@ CSC_PVOID CSCMETHOD CSC_BasicIteratorMoveToIndex(_Inout_ CSC_BasicIterator* CONS
         if (!pElement)
         {
             CSC_BasicIteratorInvalidateIteration(pThis);
-            return NULL;
+            return (CSC_PVOID)NULL;
         }
         else
         {
@@ -385,7 +385,7 @@ CSC_STATUS CSCMETHOD CSC_BasicIteratorInvalidateIteration(_Inout_ CSC_BasicItera
     pThis->currentIndex = CSC_ITERATOR_INVALID_INDEX;
     pThis->elementCount = CSC_ITERATOR_INVALID_LENGTH;
     pThis->elementSize = (CSC_SIZE_T)0;
-    pThis->pCurrentElement = NULL;
+    pThis->pCurrentElement = (CSC_PVOID)NULL;
     pThis->iterationValid = (CSC_BOOLEAN)FALSE;
 
     return CSC_STATUS_SUCCESS;
@@ -409,12 +409,12 @@ CSC_SIZE_T CSCMETHOD CSC_BasicIteratorGetCurrentIndex(_In_ CONST CSC_BasicIterat
 
 CSC_PVOID CSCMETHOD CSC_BasicIteratorGetCurrentElement(_In_ CONST CSC_BasicIterator* CONST pThis)
 {
-    return (CSC_BasicIteratorIsValid(pThis) != CSC_STATUS_SUCCESS || !pThis->pIIterable || !pThis->iterationValid) ? NULL : pThis->pCurrentElement;
+    return (CSC_BasicIteratorIsValid(pThis) != CSC_STATUS_SUCCESS || !pThis->pIIterable || !pThis->iterationValid) ? (CSC_PVOID)NULL : pThis->pCurrentElement;
 }
 
 CSC_PVOID CSCMETHOD CSC_BasicIteratorGetElementAt(_In_ CONST CSC_BasicIterator* CONST pThis, _In_ CONST CSC_SIZE_T index)
 {
-    return (CSC_BasicIteratorIsValid(pThis) != CSC_STATUS_SUCCESS || !pThis->pIIterable) ? NULL : CSC_IIterableGetElementAt(pThis->pIIterable, index, ((pThis->iterationValid) ? pThis->currentIndex : CSC_ITERATOR_INVALID_INDEX), (CSC_PCVOID)((pThis->iterationValid) ? pThis->pCurrentElement : NULL));
+    return (CSC_BasicIteratorIsValid(pThis) != CSC_STATUS_SUCCESS || !pThis->pIIterable) ? (CSC_PVOID)NULL : CSC_IIterableGetElementAt(pThis->pIIterable, index, ((pThis->iterationValid) ? pThis->currentIndex : CSC_ITERATOR_INVALID_INDEX), (CSC_PCVOID)((pThis->iterationValid) ? pThis->pCurrentElement : NULL));
 }
 
 

@@ -299,7 +299,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayInitialize(_Inout_ CSC_DynamicArray* CONST 
     pThis->elementSize = elementSize;
     pThis->elementCount = (CSC_SIZE_T)0;
     pThis->reservedSpace = (CSC_SIZE_T)0;
-    pThis->pData = NULL;
+    pThis->pData = (CSC_PVOID)NULL;
 
     pThis->pIIterator = (CSC_IIterator*)NULL;
     pThis->pIAllocator = pIAllocator;
@@ -1299,7 +1299,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayErase(_Inout_ CSC_DynamicArray* CONST pThis
 
         CSC_IAllocatorFree(pThis->pIAllocator, pThis->pData, pThis->reservedSpace);
         pThis->reservedSpace = (CSC_SIZE_T)0;
-        pThis->pData = NULL;
+        pThis->pData = (CSC_PVOID)NULL;
     }
 
     return CSC_STATUS_SUCCESS;
@@ -1352,7 +1352,7 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayZeroMemory(_Out_ CSC_DynamicArray* C
     pThis->elementSize = (CSC_SIZE_T)0;
     pThis->elementCount = (CSC_SIZE_T)0;
     pThis->reservedSpace = (CSC_SIZE_T)0;
-    pThis->pData = NULL;
+    pThis->pData = (CSC_PVOID)NULL;
 
     pThis->pIIterator = (CSC_IIterator*)NULL;
     pThis->pIAllocator = (CONST CSC_IAllocator*)NULL;
@@ -1540,7 +1540,7 @@ CSC_PVOID CSCMETHOD CSC_DynamicArrayAccessElement(_In_ CONST CSC_DynamicArray* C
 {
     if (CSC_DynamicArrayIsValid(pThis) != CSC_STATUS_SUCCESS || !pThis->reservedSpace || index >= pThis->elementCount)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -1894,7 +1894,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayMove(_Inout_ CSC_DynamicArray* CONST pThis,
 
         pSrc->elementCount = (CSC_SIZE_T)0;
         pSrc->reservedSpace = (CSC_SIZE_T)0;
-        pSrc->pData = NULL;
+        pSrc->pData = (CSC_PVOID)NULL;
 
         if (pSrc->pIIterator)
         {
@@ -3187,7 +3187,7 @@ CSC_PVOID CSCMETHOD CSC_DynamicArrayBack(_In_ CONST CSC_DynamicArray* CONST pThi
 {
     if (!pThis || !pThis->elementCount)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3199,7 +3199,7 @@ CSC_PVOID CSCMETHOD CSC_DynamicArrayData(_In_ CONST CSC_DynamicArray* CONST pThi
 {
     if (CSC_DynamicArrayIsValid(pThis) != CSC_STATUS_SUCCESS)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3545,7 +3545,7 @@ static CSC_PVOID CSCMETHOD CSC_DynamicArrayIContainerAccessElement(_In_ CONST CS
 
     if (!pDynamicArray)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3719,7 +3719,7 @@ static CSC_PVOID CSCMETHOD CSC_DynamicArrayIIterableFirstElement(_In_ CONST CSC_
 
     if (!pDynamicArray)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3733,7 +3733,7 @@ static CSC_PVOID CSCMETHOD CSC_DynamicArrayIIterableNextElement(_In_ CONST CSC_I
 
     if (!pDynamicArray || currentIndex == CSC_CONTAINER_INVALID_INDEX)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3747,7 +3747,7 @@ static CSC_PVOID CSCMETHOD CSC_DynamicArrayIIterableLastElement(_In_ CONST CSC_I
 
     if (!pDynamicArray)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3761,7 +3761,7 @@ static CSC_PVOID CSCMETHOD CSC_DynamicArrayIIterablePreviousElement(_In_ CONST C
 
     if (!pDynamicArray || !currentIndex)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3775,7 +3775,7 @@ static CSC_PVOID CSCMETHOD CSC_DynamicArrayIIterableGetElementAt(_In_ CONST CSC_
 
     if (!pDynamicArray)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {

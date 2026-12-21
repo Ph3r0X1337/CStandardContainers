@@ -1870,7 +1870,7 @@ static CSC_PVOID CSCMETHOD CSC_AStringIContainerAccessElement(_In_ CONST CSC_ICo
 
     if (!pAString)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -2035,7 +2035,7 @@ static CSC_PVOID CSCMETHOD CSC_AStringIIterableFirstElement(_In_ CONST CSC_IIter
 
     if (!pAString)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -2049,7 +2049,7 @@ static CSC_PVOID CSCMETHOD CSC_AStringIIterableNextElement(_In_ CONST CSC_IItera
 
     if (!pAString || currentIndex == CSC_CONTAINER_INVALID_INDEX)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -2064,14 +2064,14 @@ static CSC_PVOID CSCMETHOD CSC_AStringIIterableLastElement(_In_ CONST CSC_IItera
 
     if (!pAString)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
 
     length = CSC_AStringGetLength(pAString);
 
     if (length == CSC_STRING_INVALID_LENGTH || !length)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -2085,7 +2085,7 @@ static CSC_PVOID CSCMETHOD CSC_AStringIIterablePreviousElement(_In_ CONST CSC_II
 
     if (!pAString || !currentIndex)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -2099,7 +2099,7 @@ static CSC_PVOID CSCMETHOD CSC_AStringIIterableGetElementAt(_In_ CONST CSC_IIter
 
     if (!pAString)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {

@@ -1318,7 +1318,7 @@ CSC_STATUS CSCAPI CSC_MemoryUtilsSwapValues(_Inout_ CONST CSC_PVOID pFirst, _Ino
 CSC_STATUS CSCAPI CSC_MemoryUtilsSwapValuesHeap(_Inout_ CONST CSC_PVOID pFirst, _Inout_ CONST CSC_PVOID pSecond, _In_ CONST CSC_SIZE_T size, _In_ CONST CSC_IAllocator* CONST pIAllocator)
 {
     CSC_STATUS status;
-    CSC_PVOID pBuffer = NULL;
+    CSC_PVOID pBuffer;
 
     if (!pFirst || !pSecond || !pIAllocator)
     {

@@ -88,7 +88,7 @@ static CSC_PVOID CSCMETHOD CSC_StandardAllocatorIAllocatorAlloc(_In_ CONST CSC_I
 {
     if (pThis != &g_standardAllocator.allocatorInterface)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     } 
     else
     {
@@ -100,7 +100,7 @@ static CSC_PVOID CSCMETHOD CSC_StandardAllocatorIAllocatorAllocZero(_In_ CONST C
 {
     if (pThis != &g_standardAllocator.allocatorInterface)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     } 
     else
     {

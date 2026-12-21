@@ -2313,12 +2313,12 @@ CSC_PVOID CSCMETHOD CSC_LinkedListAccessElement(_In_ CONST CSC_LinkedList* CONST
 
     if (CSC_LinkedListIsValid(pThis) != CSC_STATUS_SUCCESS || index >= pThis->elementCount)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
 
     pNodeBuffer = (CONST CSC_LLNode*)CSC_LinkedListAccessNodeImpl(pThis, index, CSC_CONTAINER_INVALID_INDEX, (CONST CSC_LLNode* CONST)NULL);
 
-    return (pNodeBuffer) ? CSC_LinkedListGetElementFromLLNode(pNodeBuffer) : NULL;
+    return (pNodeBuffer) ? CSC_LinkedListGetElementFromLLNode(pNodeBuffer) : (CSC_PVOID)NULL;
 }
 
 static CSC_LLNode* CSCMETHOD CSC_LinkedListAccessNodeImpl(_In_ CONST CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T index, _In_ CONST CSC_SIZE_T currentIndex, _In_opt_ CONST CSC_LLNode* CONST pCurrentNode)
@@ -2453,7 +2453,7 @@ CSC_PVOID CSCMETHOD CSC_LinkedListFront(_In_ CONST CSC_LinkedList* CONST pThis)
 {
     if (CSC_LinkedListIsValid(pThis) != CSC_STATUS_SUCCESS || !pThis->elementCount)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -2465,7 +2465,7 @@ CSC_PVOID CSCMETHOD CSC_LinkedListBack(_In_ CONST CSC_LinkedList* CONST pThis)
 {
     if (!pThis || !pThis->elementCount)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -2801,7 +2801,7 @@ static CSC_PVOID CSCMETHOD CSC_LinkedListIContainerAccessElement(_In_ CONST CSC_
 
     if (!pLinkedList)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -2975,7 +2975,7 @@ static CSC_PVOID CSCMETHOD CSC_LinkedListIIterableFirstElement(_In_ CONST CSC_II
 
     if (!pLinkedList)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -2991,7 +2991,7 @@ static CSC_PVOID CSCMETHOD CSC_LinkedListIIterableNextElement(_In_ CONST CSC_IIt
 
     if (!pLinkedList || currentIndex == CSC_CONTAINER_INVALID_INDEX)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3002,7 +3002,7 @@ static CSC_PVOID CSCMETHOD CSC_LinkedListIIterableNextElement(_In_ CONST CSC_IIt
         
         pNode = CSC_LinkedListAccessNodeImpl(pLinkedList, currentIndex + (CSC_SIZE_T)1, currentIndex, pCurrentNode);
 
-        return (pNode) ? CSC_LinkedListGetElementFromLLNode(pNode) : NULL;
+        return (pNode) ? CSC_LinkedListGetElementFromLLNode(pNode) : (CSC_PVOID)NULL;
     }
 }
 
@@ -3012,7 +3012,7 @@ static CSC_PVOID CSCMETHOD CSC_LinkedListIIterableLastElement(_In_ CONST CSC_IIt
 
     if (!pLinkedList)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3028,7 +3028,7 @@ static CSC_PVOID CSCMETHOD CSC_LinkedListIIterablePreviousElement(_In_ CONST CSC
 
     if (!pLinkedList || !currentIndex)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3039,7 +3039,7 @@ static CSC_PVOID CSCMETHOD CSC_LinkedListIIterablePreviousElement(_In_ CONST CSC
         
         pNode = CSC_LinkedListAccessNodeImpl(pLinkedList, currentIndex - (CSC_SIZE_T)1, currentIndex, pCurrentNode);
 
-        return (pNode) ? CSC_LinkedListGetElementFromLLNode(pNode) : NULL;
+        return (pNode) ? CSC_LinkedListGetElementFromLLNode(pNode) : (CSC_PVOID)NULL;
     }
 }
 
@@ -3051,7 +3051,7 @@ static CSC_PVOID CSCMETHOD CSC_LinkedListIIterableGetElementAt(_In_ CONST CSC_II
 
     if (!pLinkedList)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3062,7 +3062,7 @@ static CSC_PVOID CSCMETHOD CSC_LinkedListIIterableGetElementAt(_In_ CONST CSC_II
         
         pNode = CSC_LinkedListAccessNodeImpl(pLinkedList, index, currentIndex, pCurrentNode);
 
-        return (pNode) ? CSC_LinkedListGetElementFromLLNode(pNode) : NULL;
+        return (pNode) ? CSC_LinkedListGetElementFromLLNode(pNode) : (CSC_PVOID)NULL;
     }
 }
 

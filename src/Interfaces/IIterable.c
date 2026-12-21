@@ -34,7 +34,7 @@ CSC_PVOID CSCMETHOD CSC_IIterableFirstElement(_In_ CONST CSC_IIterable* CONST pT
 {
     if (!pThis || !pThis->pIIterableVirtualTable || !pThis->pIIterableVirtualTable->pFirstElement)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -46,7 +46,7 @@ CSC_PVOID CSCMETHOD CSC_IIterableNextElement(_In_ CONST CSC_IIterable* CONST pTh
 {
     if (!pThis || !pThis->pIIterableVirtualTable || !pThis->pIIterableVirtualTable->pNextElement)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -58,7 +58,7 @@ CSC_PVOID CSCMETHOD CSC_IIterableLastElement(_In_ CONST CSC_IIterable* CONST pTh
 {
     if (!pThis || !pThis->pIIterableVirtualTable || !pThis->pIIterableVirtualTable->pLastElement)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -70,7 +70,7 @@ CSC_PVOID CSCMETHOD CSC_IIterablePreviousElement(_In_ CONST CSC_IIterable* CONST
 {
     if (!pThis || !pThis->pIIterableVirtualTable || !pThis->pIIterableVirtualTable->pPreviousElement)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -83,7 +83,7 @@ CSC_PVOID CSCMETHOD CSC_IIterableGetElementAt(_In_ CONST CSC_IIterable* CONST pT
 {
     if (!pThis || !pThis->pIIterableVirtualTable || !pThis->pIIterableVirtualTable->pGetElementAt)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {

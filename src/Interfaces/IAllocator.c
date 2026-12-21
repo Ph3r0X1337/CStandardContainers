@@ -34,7 +34,7 @@ CSC_PVOID CSCMETHOD CSC_IAllocatorAlloc(_In_ CONST CSC_IAllocator* CONST pThis, 
 {
     if (!size || !pThis || !pThis->pIAllocatorVirtualTable || !pThis->pIAllocatorVirtualTable->pAlloc)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -46,7 +46,7 @@ CSC_PVOID CSCMETHOD CSC_IAllocatorAllocZero(_In_ CONST CSC_IAllocator* CONST pTh
 {
     if (!size || !pThis || !pThis->pIAllocatorVirtualTable || !pThis->pIAllocatorVirtualTable->pAllocZero)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
