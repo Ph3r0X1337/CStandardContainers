@@ -79,14 +79,14 @@ static CONST CSC_AStringVirtualTable g_aStringVirtualTable =
 
 static CSC_STATUS CSCAPI CSC_AStringIsValidSequence(_In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence);
 static CSC_STATUS CSCAPI CSC_AStringValidateFormatFlags(_In_ CONST CSC_AStringFormatFlags formatFlags);
-static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* CONST pSequenceBuffer, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_BOOLEAN sign, _In_ CONST CSC_UINT value);
+static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* CONST pSequenceBuffer, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_BOOLEAN sign, _In_ CONST CSC_UINT value);
 
 static CSC_STATUS CSCMETHOD CSC_AStringInitializeSequenceImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_ CONST CSC_BOOLEAN validate);
 static CSC_STATUS CSCMETHOD CSC_AStringZeroMemory(_Out_ CSC_AString* CONST pThis);
 static CSC_STATUS CSCMETHOD CSC_AStringAssignSequenceImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
 static CSC_STATUS CSCMETHOD CSC_AStringReplaceSequenceImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T replaceIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
 static CSC_STATUS CSCMETHOD CSC_AStringInsertSequenceImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
-static CSC_STATUS CSCMETHOD CSC_AStringInsertUIntImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_BOOLEAN sign, _In_ CONST CSC_UINT value);
+static CSC_STATUS CSCMETHOD CSC_AStringInsertUIntImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_BOOLEAN sign, _In_ CONST CSC_UINT value);
 static CSC_SIZE_T CSCMETHOD CSC_AStringFindSequenceImpl(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN reverseDir, _In_ CONST CSC_BOOLEAN reverseIndexDir, _In_ CONST CSC_BOOLEAN validate, _In_ CONST CSC_BOOLEAN singleCheck);
 static CSC_SIZE_T CSCMETHOD CSC_AStringRFindSequenceImpl(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
 static CSC_STATUS CSCMETHOD CSC_AStringContainsSequenceImpl(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
@@ -861,13 +861,13 @@ static CSC_STATUS CSCAPI CSC_AStringValidateFormatFlags(_In_ CONST CSC_AStringFo
     }
 }
 
-static CSC_STATUS CSCMETHOD CSC_AStringInsertUIntImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_BOOLEAN sign, _In_ CONST CSC_UINT value)
+static CSC_STATUS CSCMETHOD CSC_AStringInsertUIntImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_BOOLEAN sign, _In_ CONST CSC_UINT value)
 {
     CSC_STATUS status;
     CSC_DynamicArray sequenceBuffer = { 0 };
     CONST CSC_SIZE_T length = CSC_AStringGetLength(pThis);
 
-    if (length == CSC_STRING_INVALID_LENGTH || insertIndex > length || preferredWidth > CSC_MAXIMUM_STRING_LENGTH_ANSI_STRING - length || CSC_AStringValidateFormatFlags(formatFlags) != CSC_STATUS_SUCCESS)
+    if (length == CSC_STRING_INVALID_LENGTH || insertIndex > length || minimumWidth > CSC_MAXIMUM_STRING_LENGTH_ANSI_STRING - length || CSC_AStringValidateFormatFlags(formatFlags) != CSC_STATUS_SUCCESS)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
@@ -879,7 +879,7 @@ static CSC_STATUS CSCMETHOD CSC_AStringInsertUIntImpl(_Inout_ CSC_AString* CONST
         return status;
     }
 
-    status = CSC_AStringBuildUIntSequence(&sequenceBuffer, preferredWidth, formatFlags, sign, value);
+    status = CSC_AStringBuildUIntSequence(&sequenceBuffer, minimumWidth, formatFlags, sign, value);
 
     if (status == CSC_STATUS_SUCCESS)
     {
@@ -891,7 +891,7 @@ static CSC_STATUS CSCMETHOD CSC_AStringInsertUIntImpl(_Inout_ CSC_AString* CONST
     return status;
 }
 
-static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* CONST pSequenceBuffer, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_BOOLEAN sign, _In_ CONST CSC_UINT value)
+static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* CONST pSequenceBuffer, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_BOOLEAN sign, _In_ CONST CSC_UINT value)
 {
     CSC_CHAR tempChar;
     CSC_UINT tempValue;
@@ -905,9 +905,9 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
         return CSC_STATUS_INVALID_PARAMETER;
     }
 
-    if (preferredWidth)
+    if (minimumWidth)
     {
-        status = CSC_DynamicArrayReserve(pSequenceBuffer, preferredWidth);
+        status = CSC_DynamicArrayReserve(pSequenceBuffer, minimumWidth);
 
         if (status != CSC_STATUS_SUCCESS)
         {
@@ -971,7 +971,7 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
         return status;
     }
 
-    if (!preferredWidth && !sign && !(formatFlags & (CSC_AFF_HEX_PREFIX | CSC_AFF_BINARY_PREFIX)))
+    if (!minimumWidth && !sign && !(formatFlags & (CSC_AFF_HEX_PREFIX | CSC_AFF_BINARY_PREFIX)))
     {
         return CSC_DynamicArrayReverse(pSequenceBuffer); 
     }
@@ -1009,11 +1009,11 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
         }
     }
 
-    if (lengthWithPrefix < preferredWidth)
+    if (lengthWithPrefix < minimumWidth)
     {
         if (formatFlags & CSC_AFF_LEFT_ALIGN)
         {
-            status = CSC_DynamicArrayPrependRange(pSequenceBuffer, preferredWidth - lengthWithPrefix, (CSC_PCVOID)NULL);
+            status = CSC_DynamicArrayPrependRange(pSequenceBuffer, minimumWidth - lengthWithPrefix, (CSC_PCVOID)NULL);
 
             if (status != CSC_STATUS_SUCCESS)
             {
@@ -1021,13 +1021,13 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
             }
 
             tempChar = (CSC_CHAR)' ';
-            status = CSC_DynamicArrayFillRange(pSequenceBuffer, (CSC_SIZE_T)0, preferredWidth - lengthWithPrefix, (CSC_PCVOID)&tempChar);
+            status = CSC_DynamicArrayFillRange(pSequenceBuffer, (CSC_SIZE_T)0, minimumWidth - lengthWithPrefix, (CSC_PCVOID)&tempChar);
         }
         else
         {
             if (formatFlags & CSC_AFF_ZERO_PADDING)
             {
-                status = CSC_DynamicArrayInsertRange(pSequenceBuffer, canonicalLength, preferredWidth - lengthWithPrefix, (CSC_PCVOID)NULL);
+                status = CSC_DynamicArrayInsertRange(pSequenceBuffer, canonicalLength, minimumWidth - lengthWithPrefix, (CSC_PCVOID)NULL);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -1035,11 +1035,11 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
                 }
 
                 tempChar = (CSC_CHAR)'0';
-                status = CSC_DynamicArrayFillRange(pSequenceBuffer, canonicalLength, preferredWidth - lengthWithPrefix, (CSC_PCVOID)&tempChar);
+                status = CSC_DynamicArrayFillRange(pSequenceBuffer, canonicalLength, minimumWidth - lengthWithPrefix, (CSC_PCVOID)&tempChar);
             }
             else
             {
-                status = CSC_DynamicArrayAppendRange(pSequenceBuffer, preferredWidth - lengthWithPrefix, (CSC_PCVOID)NULL);
+                status = CSC_DynamicArrayAppendRange(pSequenceBuffer, minimumWidth - lengthWithPrefix, (CSC_PCVOID)NULL);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -1047,7 +1047,7 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
                 }
 
                 tempChar = (CSC_CHAR)' ';
-                status = CSC_DynamicArrayFillRange(pSequenceBuffer, lengthWithPrefix, preferredWidth - lengthWithPrefix, (CSC_PCVOID)&tempChar);
+                status = CSC_DynamicArrayFillRange(pSequenceBuffer, lengthWithPrefix, minimumWidth - lengthWithPrefix, (CSC_PCVOID)&tempChar);
             }
         }
     }
@@ -1062,7 +1062,7 @@ static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* 
     }
 }
 
-CSC_STATUS CSCMETHOD CSC_AStringInsertInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value)
+CSC_STATUS CSCMETHOD CSC_AStringInsertInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value)
 {
     CSC_UINT unsignedValue;
     CSC_BOOLEAN sign = (CSC_BOOLEAN)((value < (CSC_INT)0) ? TRUE : FALSE);
@@ -1082,30 +1082,16 @@ CSC_STATUS CSCMETHOD CSC_AStringInsertInt(_Inout_ CSC_AString* CONST pThis, _In_
         }
     }
 
-    return CSC_AStringInsertUIntImpl(pThis, insertIndex, preferredWidth, formatFlags, sign, unsignedValue);
+    return CSC_AStringInsertUIntImpl(pThis, insertIndex, minimumWidth, formatFlags, sign, unsignedValue);
 }
 
-CSC_STATUS CSCMETHOD CSC_AStringInsertUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value)
+CSC_STATUS CSCMETHOD CSC_AStringInsertUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value)
 {
-    return CSC_AStringInsertUIntImpl(pThis, insertIndex, preferredWidth, formatFlags, (CSC_BOOLEAN)FALSE, value);
+    return CSC_AStringInsertUIntImpl(pThis, insertIndex, minimumWidth, formatFlags, (CSC_BOOLEAN)FALSE, value);
 }
 
 
-CSC_STATUS CSCMETHOD CSC_AStringAppendInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value)
-{
-    CONST CSC_SIZE_T insertIndex = CSC_AStringGetLength(pThis);
-
-    if (insertIndex == CSC_STRING_INVALID_LENGTH)
-    {
-        return CSC_STATUS_INVALID_PARAMETER;
-    }
-    else
-    {
-        return CSC_AStringInsertInt(pThis, insertIndex, preferredWidth, formatFlags, value);
-    }
-}
-
-CSC_STATUS CSCMETHOD CSC_AStringAppendUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value)
+CSC_STATUS CSCMETHOD CSC_AStringAppendInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value)
 {
     CONST CSC_SIZE_T insertIndex = CSC_AStringGetLength(pThis);
 
@@ -1115,19 +1101,33 @@ CSC_STATUS CSCMETHOD CSC_AStringAppendUInt(_Inout_ CSC_AString* CONST pThis, _In
     }
     else
     {
-        return CSC_AStringInsertUInt(pThis, insertIndex, preferredWidth, formatFlags, value);
+        return CSC_AStringInsertInt(pThis, insertIndex, minimumWidth, formatFlags, value);
+    }
+}
+
+CSC_STATUS CSCMETHOD CSC_AStringAppendUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value)
+{
+    CONST CSC_SIZE_T insertIndex = CSC_AStringGetLength(pThis);
+
+    if (insertIndex == CSC_STRING_INVALID_LENGTH)
+    {
+        return CSC_STATUS_INVALID_PARAMETER;
+    }
+    else
+    {
+        return CSC_AStringInsertUInt(pThis, insertIndex, minimumWidth, formatFlags, value);
     }
 }
 
 
-CSC_STATUS CSCMETHOD CSC_AStringPrependInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value)
+CSC_STATUS CSCMETHOD CSC_AStringPrependInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value)
 {
-    return CSC_AStringInsertInt(pThis, (CSC_SIZE_T)0, preferredWidth, formatFlags, value);
+    return CSC_AStringInsertInt(pThis, (CSC_SIZE_T)0, minimumWidth, formatFlags, value);
 }
 
-CSC_STATUS CSCMETHOD CSC_AStringPrependUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value)
+CSC_STATUS CSCMETHOD CSC_AStringPrependUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value)
 {
-    return CSC_AStringInsertUInt(pThis, (CSC_SIZE_T)0, preferredWidth, formatFlags, value);
+    return CSC_AStringInsertUInt(pThis, (CSC_SIZE_T)0, minimumWidth, formatFlags, value);
 }
 
 
@@ -1594,7 +1594,12 @@ CSC_STATUS CSCMETHOD CSC_AStringCompareString(_In_ CONST CSC_AString* CONST pThi
 }
 
 
-CSC_CHAR* CSCMETHOD CSC_AStringData(_In_ CONST CSC_AString* CONST pThis)
+CSC_PVOID CSCMETHOD CSC_AStringData(_In_ CONST CSC_AString* CONST pThis)
+{
+    return ((CSC_AStringIsValid(pThis, (CSC_BOOLEAN)FALSE) == CSC_STATUS_SUCCESS) ? CSC_DynamicArrayData(&pThis->stringData) : (CSC_PVOID)NULL);
+}
+
+CSC_CHAR* CSCMETHOD CSC_AStringGetCString(_In_ CONST CSC_AString* CONST pThis)
 {
     return (CSC_CHAR*)((CSC_AStringIsValid(pThis, (CSC_BOOLEAN)FALSE) == CSC_STATUS_SUCCESS) ? CSC_DynamicArrayFront(&pThis->stringData) : NULL);
 }

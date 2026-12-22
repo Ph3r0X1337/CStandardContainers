@@ -290,7 +290,7 @@ CSC_PVOID CSCMETHOD CSC_DynamicArrayFront(_In_ CONST CSC_DynamicArray* CONST pTh
 /* Method used to retrieve a pointer to the last element of the DynamicArray instance. */
 /* The method will return a null pointer, if it fails, which might be caused by an uninitialized or empty DynamicArray instance being passed. */
 CSC_PVOID CSCMETHOD CSC_DynamicArrayBack(_In_ CONST CSC_DynamicArray* CONST pThis);
-/* Method used to retrieve the pointer to the underlying allocated memory by the DynamicArray instance. */
+/* Method used to retrieve the pointer to the underlying allocated memory held by the DynamicArray instance. */
 /* This method is practically similar to CSC_DynamicArrayFront, but semantically different. */
 /* In contrast to CSC_DynamicArrayFront it will also return the pointer to the reserved memory, if the DynamicArray instance is empty but has a non-zero element capacity. */
 /* The method will return a null pointer, if it fails, which might be caused by an uninitialized or zero capacity DynamicArray instance being passed. */

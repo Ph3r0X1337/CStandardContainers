@@ -108,9 +108,9 @@ typedef struct S_CSC_AString
 /* If the flags for prefixes are being used, the corresponding prefix (including a sign for signed integers) will be counted towards the width of the generated sequence and is not counted as part of padding. */
 /* The sign for signed integers is an unconditional prefix that will be used if no other number format (hex_digits or binary_digits) is specified, positive numbers will not have a sign prefix. */
 /* Conditional prefixes always use lowercase letters (e.g. 0x, 0b), this behaviour is not affected by flags like hex_uppercase, these only affect the digits themselves. */
-/* Padding flags can be utilized by methods such as *InsertInt together with the preferred width to control the alignment and padding of the generated sequence. */
-/* If the preferred width provided as parameter to a method is smaller or equal than the width of the generated sequence, no padding is used. */
-/* Otherwise, padding characters are added to achieve the preferred width, respecting the alignment specified by the flags, right alignment (default) will insert the padding characters on the left. */
+/* Padding flags can be utilized by methods such as *InsertInt together with the minimum width to control the alignment and padding of the generated sequence. */
+/* If the minimum width provided as parameter to a method is smaller or equal than the width of the generated sequence, no padding is used. */
+/* Otherwise, padding characters are added to achieve the minimum width, respecting the alignment specified by the flags, right alignment (default) will insert the padding characters on the left. */
 /* Left alignment will insert the padding characters on the right, left alignment is not combinable with zero padding. */
 /* Zero padding will insert the padding characters between the prefix (if any, including sign for signed integers) and the digits. */
 /* Default padding will use spaces which will be inserted on the left or the right of the generated sequence (including the prefix) depending on the alignment. */
@@ -234,44 +234,44 @@ CSC_STATUS CSCMETHOD CSC_AStringPrependString(_Inout_ CSC_AString* CONST pThis, 
 
 /* Method used to convert an integer of type CSC_INT to a character sequence while respecting the provided format flags, and insert this sequence into the string held by the AString instance at the given index. */
 /* The format flags can be used to present different string representations of the integer value, while also providing the option of introducing padding, alignment, and other formatting options. */
-/* The preferred width parameter can be used to specify the minimum width of the resulting string representation of the integer value, which can be used in conjunction with the format flags to achieve the desired formatting. */
-/* The length of padding characters is determined by the preferred width and the width of the generated sequence, when the preferred width is smaller or equal to the width of the generated sequence, no padding is used. */
+/* The minimum width parameter can be used to specify the minimum width of the resulting string representation of the integer value, which can be used in conjunction with the format flags to achieve the desired formatting. */
+/* The length of padding characters is determined by the minimum width and the width of the generated sequence, when the minimum width is smaller or equal to the width of the generated sequence, no padding is used. */
 /* Refer to the AStringFormatFlags documentation for more information on the available format flags, invalid format flags being supplied will result in a failure. */
 /* Supplying an index out of bounds results in a failure, however an index equal to the element count is also valid, which leads to insertion at the back of the string held by the AString instance. */
-CSC_STATUS CSCMETHOD CSC_AStringInsertInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value);
+CSC_STATUS CSCMETHOD CSC_AStringInsertInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value);
 /* Method used to convert an integer of type CSC_UINT to a character sequence while respecting the provided format flags, and insert this sequence into the string held by the AString instance at the given index. */
 /* The format flags can be used to present different string representations of the integer value, while also providing the option of introducing padding, alignment, and other formatting options. */
-/* The preferred width parameter can be used to specify the minimum width of the resulting string representation of the integer value, which can be used in conjunction with the format flags to achieve the desired formatting. */
-/* The length of padding characters is determined by the preferred width and the width of the generated sequence, when the preferred width is smaller or equal to the width of the generated sequence, no padding is used. */
+/* The minimum width parameter can be used to specify the minimum width of the resulting string representation of the integer value, which can be used in conjunction with the format flags to achieve the desired formatting. */
+/* The length of padding characters is determined by the minimum width and the width of the generated sequence, when the minimum width is smaller or equal to the width of the generated sequence, no padding is used. */
 /* Refer to the AStringFormatFlags documentation for more information on the available format flags, invalid format flags being supplied will result in a failure. */
 /* Supplying an index out of bounds results in a failure, however an index equal to the element count is also valid, which leads to insertion at the back of the string held by the AString instance. */
-CSC_STATUS CSCMETHOD CSC_AStringInsertUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value);
+CSC_STATUS CSCMETHOD CSC_AStringInsertUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value);
 
 /* Method used to convert an integer of type CSC_INT to a character sequence while respecting the provided format flags, and append this sequence to the string held by the AString instance. */
 /* The format flags can be used to present different string representations of the integer value, while also providing the option of introducing padding, alignment, and other formatting options. */
-/* The preferred width parameter can be used to specify the minimum width of the resulting string representation of the integer value, which can be used in conjunction with the format flags to achieve the desired formatting. */
-/* The length of padding characters is determined by the preferred width and the width of the generated sequence, when the preferred width is smaller or equal to the width of the generated sequence, no padding is used. */
+/* The minimum width parameter can be used to specify the minimum width of the resulting string representation of the integer value, which can be used in conjunction with the format flags to achieve the desired formatting. */
+/* The length of padding characters is determined by the minimum width and the width of the generated sequence, when the minimum width is smaller or equal to the width of the generated sequence, no padding is used. */
 /* Refer to the AStringFormatFlags documentation for more information on the available format flags, invalid format flags being supplied will result in a failure. */
-CSC_STATUS CSCMETHOD CSC_AStringAppendInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value);
+CSC_STATUS CSCMETHOD CSC_AStringAppendInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value);
 /* Method used to convert an integer of type CSC_UINT to a character sequence while respecting the provided format flags, and append this sequence to the string held by the AString instance. */
 /* The format flags can be used to present different string representations of the integer value, while also providing the option of introducing padding, alignment, and other formatting options. */
-/* The preferred width parameter can be used to specify the minimum width of the resulting string representation of the integer value, which can be used in conjunction with the format flags to achieve the desired formatting. */
-/* The length of padding characters is determined by the preferred width and the width of the generated sequence, when the preferred width is smaller or equal to the width of the generated sequence, no padding is used. */
+/* The minimum width parameter can be used to specify the minimum width of the resulting string representation of the integer value, which can be used in conjunction with the format flags to achieve the desired formatting. */
+/* The length of padding characters is determined by the minimum width and the width of the generated sequence, when the minimum width is smaller or equal to the width of the generated sequence, no padding is used. */
 /* Refer to the AStringFormatFlags documentation for more information on the available format flags, invalid format flags being supplied will result in a failure. */
-CSC_STATUS CSCMETHOD CSC_AStringAppendUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value);
+CSC_STATUS CSCMETHOD CSC_AStringAppendUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value);
 
 /* Method used to convert an integer of type CSC_INT to a character sequence while respecting the provided format flags, and prepend this sequence to the string held by the AString instance. */
 /* The format flags can be used to present different string representations of the integer value, while also providing the option of introducing padding, alignment, and other formatting options. */
-/* The preferred width parameter can be used to specify the minimum width of the resulting string representation of the integer value, which can be used in conjunction with the format flags to achieve the desired formatting. */
-/* The length of padding characters is determined by the preferred width and the width of the generated sequence, when the preferred width is smaller or equal to the width of the generated sequence, no padding is used. */
+/* The minimum width parameter can be used to specify the minimum width of the resulting string representation of the integer value, which can be used in conjunction with the format flags to achieve the desired formatting. */
+/* The length of padding characters is determined by the minimum width and the width of the generated sequence, when the minimum width is smaller or equal to the width of the generated sequence, no padding is used. */
 /* Refer to the AStringFormatFlags documentation for more information on the available format flags, invalid format flags being supplied will result in a failure. */
-CSC_STATUS CSCMETHOD CSC_AStringPrependInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value);
+CSC_STATUS CSCMETHOD CSC_AStringPrependInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_INT value);
 /* Method used to convert an integer of type CSC_UINT to a character sequence while respecting the provided format flags, and prepend this sequence to the string held by the AString instance. */
 /* The format flags can be used to present different string representations of the integer value, while also providing the option of introducing padding, alignment, and other formatting options. */
-/* The preferred width parameter can be used to specify the minimum width of the resulting string representation of the integer value, which can be used in conjunction with the format flags to achieve the desired formatting. */
-/* The length of padding characters is determined by the preferred width and the width of the generated sequence, when the preferred width is smaller or equal to the width of the generated sequence, no padding is used. */
+/* The minimum width parameter can be used to specify the minimum width of the resulting string representation of the integer value, which can be used in conjunction with the format flags to achieve the desired formatting. */
+/* The length of padding characters is determined by the minimum width and the width of the generated sequence, when the minimum width is smaller or equal to the width of the generated sequence, no padding is used. */
 /* Refer to the AStringFormatFlags documentation for more information on the available format flags, invalid format flags being supplied will result in a failure. */
-CSC_STATUS CSCMETHOD CSC_AStringPrependUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T preferredWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value);
+CSC_STATUS CSCMETHOD CSC_AStringPrependUInt(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_UINT value);
 
 /* Method used to reduce the string held by the AString instance to a substring specified by the first and last index (inclusive). */
 /* If one of the specified indices goes out of bounds, the method will fail. */
@@ -387,9 +387,14 @@ CSC_STATUS CSCMETHOD CSC_AStringCompareCString(_In_ CONST CSC_AString* CONST pTh
 /* Comparing two empty strings will result in CSC_STATUS_SUCCESS, while comparing an empty string with a non-empty string will result in CSC_STATUS_GENERAL_FAILURE, no matter the value of the strict parameter. */
 CSC_STATUS CSCMETHOD CSC_AStringCompareString(_In_ CONST CSC_AString* CONST pThis, _In_ CONST CSC_AString* CONST pSrc, _In_ CONST CSC_BOOLEAN strict);
 
-/* Method used to access the underlying character array of the AString instance, which is a null terminated array of characters, hence it can be used with functions using standard C-style strings. */
+/* Method used to retrieve the pointer to the allocated memory held by the underlying DynamicArray instance, storing the character array of the string managed by the AString instance. */
+/* This method is practically similar to CSC_AStringGetCString, but semantically different. */
+/* In contrast to CSC_AStringGetCString it will return the pointer to the allocated memory in the form of a pointer of type CSC_PVOID. */
 /* If the given AString instance is invalid, the method will return a null pointer. */
-CSC_CHAR* CSCMETHOD CSC_AStringData(_In_ CONST CSC_AString* CONST pThis);
+CSC_PVOID CSCMETHOD CSC_AStringData(_In_ CONST CSC_AString* CONST pThis);
+/* Method used to access the underlying character array of the AString instance as a C-style string, making it compatible with functions using standard C-style strings. */
+/* If the given AString instance is invalid, the method will return a null pointer. */
+CSC_CHAR* CSCMETHOD CSC_AStringGetCString(_In_ CONST CSC_AString* CONST pThis);
 /* Method used to create a copy of the underlying DynamicArray instance holding the character array managed by the AString instance, including the hidden null terminator. */
 /* It is mandatory to supply an uninitialized, zeroed DynamicArray instance for pSequenceData, as the method will copy-initialize the instance. */
 /* Passing an invalid AString instance or a null pointer for pSequenceData will result in failure. */
