@@ -14,7 +14,7 @@ typedef struct S_CSC_StandardAllocator
     CSC_IAllocator allocatorInterface;
 } CSC_StandardAllocator;
 
-static CSC_PCVOID CSCMETHOD CSC_StandardAllocatorIBaseInterfaceGetInterface(_In_ CONST CSC_IBaseInterface *CONST pThis, _In_ CONST EBaseInterfaceType interfaceType);
+static CSC_PCVOID CSCMETHOD CSC_StandardAllocatorIBaseInterfaceGetInterface(_In_ CONST CSC_IBaseInterface* CONST pThis, _In_ CONST EBaseInterfaceType interfaceType);
 
 static CSC_STATUS CSCMETHOD CSC_StandardAllocatorIAllocatorInit(_Inout_ CSC_IAllocator* CONST pThis);
 static CSC_STATUS CSCMETHOD CSC_StandardAllocatorIAllocatorCleanup(_Inout_ CSC_IAllocator* CONST pThis);
@@ -88,7 +88,7 @@ static CSC_PVOID CSCMETHOD CSC_StandardAllocatorIAllocatorAlloc(_In_ CONST CSC_I
 {
     if (pThis != &g_standardAllocator.allocatorInterface)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     } 
     else
     {
@@ -100,7 +100,7 @@ static CSC_PVOID CSCMETHOD CSC_StandardAllocatorIAllocatorAllocZero(_In_ CONST C
 {
     if (pThis != &g_standardAllocator.allocatorInterface)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     } 
     else
     {

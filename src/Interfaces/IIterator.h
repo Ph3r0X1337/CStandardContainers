@@ -15,10 +15,15 @@ While the IIterator interface methods could be directly called on the iterator b
 Instead it is encouraged to invoke the methods of the object implementing the IIterator interface to make changes to the iterator.
 */
 
+#ifndef CSC_FLAT_INCLUDE
 /* Include the current configuration of the library containing various type definitions and other things. */
 #include "../Configuration/Configuration.h"
 /* Include the string utilities which define the invalid string length, which is used to define the invalid length and index of an iteration. */
 #include "../Utils/StringUtils.h"
+#else
+#include "Configuration.h"
+#include "StringUtils.h"
+#endif
 
 #define CSC_ITERATOR_INVALID_LENGTH CSC_STRING_INVALID_LENGTH
 #define CSC_ITERATOR_INVALID_INDEX CSC_ITERATOR_INVALID_LENGTH
@@ -74,7 +79,7 @@ CSC_STATUS CSCMETHOD CSC_IIteratorOnRemoval(_Inout_ CSC_IIterator* CONST pThis, 
 CSC_STATUS CSCMETHOD CSC_IIteratorOnDestruction(_Inout_ CSC_IIterator* CONST pThis);
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

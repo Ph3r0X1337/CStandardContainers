@@ -29,6 +29,7 @@ Keep in mind that this will destroy the iterator object itself, making it unusab
 In such a case the use of the CSC_BasicIteratorUnregisterIterable method should be preferred.
 */
 
+#ifndef CSC_FLAT_INCLUDE
 /* Include the current configuration of the library containing various type definitions and other things. */
 #include "../../Configuration/Configuration.h"
 /* Include the IBaseInterface as the BasicIterator needs it to implement its own IIterator interface. */
@@ -37,6 +38,12 @@ In such a case the use of the CSC_BasicIteratorUnregisterIterable method should 
 #include "../../Interfaces/IIterator.h"
 /* Include the IIterable interface as the BasicIterator requires working with the IIterable interface. */
 #include "../../Interfaces/IIterable.h"
+#else
+#include "Configuration.h"
+#include "IBaseInterface.h"
+#include "IIterator.h"
+#include "IIterable.h"
+#endif
 
 /* Definition of BasicIterator type. */
 typedef struct S_CSC_BasicIterator
@@ -49,14 +56,16 @@ typedef struct S_CSC_BasicIterator
     CSC_SIZE_T currentIndex;
     CSC_PVOID pCurrentElement;
     CSC_BOOLEAN iterationValid;
+    CSC_BOOLEAN initialized;
 } CSC_BasicIterator;
 
 /* Initialization method of the basic iterator type. */
+/* It is mandatory to pass a zeroed-out instance of the BasicIterator type, which will be initialized by the method. */
 /* Sets up the internal data of a valid basic iterator object, the method will fail on already initialized objects. */
-CSC_STATUS CSCMETHOD CSC_BasicIteratorInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_BasicIterator* CONST pThis);
+CSC_STATUS CSCMETHOD CSC_BasicIteratorInitialize(_Inout_ CSC_BasicIterator* CONST pThis);
 /* Object destructor of the basic iterator type. */
 /* Invalidates the active iteration (if it exists), unregisters the iterator from a bound iterable (if it exists) and destructs the iterator instance. */
-/* Destruction will fail when used on uninitialized or already destroyed objects. */
+/* After successful destruction the instance is zeroed out and can be safely reused, destruction will fail when used on uninitialized or already destroyed objects. */
 CSC_STATUS CSCMETHOD CSC_BasicIteratorDestroy(_Inout_ CSC_BasicIterator* CONST pThis);
 
 /* Method used to bind to an object implementing the IIterable interface. */
@@ -128,7 +137,7 @@ CSC_BOOLEAN CSCMETHOD CSC_BasicIteratorIsRegistered(_In_ CONST CSC_BasicIterator
 CSC_BOOLEAN CSCMETHOD CSC_BasicIteratorIsIterationValid(_In_ CONST CSC_BasicIterator* CONST pThis);
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

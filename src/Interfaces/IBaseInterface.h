@@ -14,8 +14,12 @@ Hence every such object must implement an instance of IBaseInterface as its firs
 which results in the address of any such object being equal to the address of the underlying IBaseInterface.
 */
 
+#ifndef CSC_FLAT_INCLUDE
 /* Include the current configuration of the library containing various type definitions and other things. */
 #include "../Configuration/Configuration.h"
+#else
+#include "Configuration.h"
+#endif
 
 /* Definition of all interface types that can be queried through the GetInterface method of IBaseInterface. */
 /* Custom interfaces extending the library can also be added here. */
@@ -55,7 +59,7 @@ CONST CSC_IBaseInterfaceVirtualTable* CSC_IBaseInterfaceGetVTable(_In_ CONST CSC
 CSC_PCVOID CSCMETHOD CSC_IBaseInterfaceGetInterface(_In_ CONST CSC_IBaseInterface* CONST pThis, _In_ CONST EBaseInterfaceType interfaceType);
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

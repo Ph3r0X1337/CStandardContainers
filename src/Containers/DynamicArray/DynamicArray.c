@@ -1,7 +1,6 @@
 #include "DynamicArray.h"
 #include "../../Interfaces/IBaseInterface.h"
 #include "../../Utils/MemoryUtils.h"
-#include <stddef.h>
 
 /* Definition of container limits and behaviour based on the data bus address width. */
 /* Architectures with an address width of 32 bits or more share the same restrictions in maximum size. */
@@ -26,11 +25,11 @@ typedef struct S_CSC_DynamicArrayVirtualTable
 
 static CSC_PCVOID CSCMETHOD CSC_DynamicArrayIBaseInterfaceGetInterface(_In_ CONST CSC_IBaseInterface* CONST pThis, _In_ CONST EBaseInterfaceType interfaceType);
 
-static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pMemoryBaseAddress, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator);
+static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerInitialize(_Inout_ CONST CSC_PVOID pMemoryBaseAddress, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator);
 static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerErase(_Inout_ CSC_IContainer* CONST pThis);
 static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerDestroy(_Inout_ CSC_IContainer* CONST pThis);
-static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerCopy(_Inout_ CSC_IContainer* CONST pThis, _In_ CONST CSC_IContainer* CONST pOther);
-static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerMove(_Inout_ CSC_IContainer* CONST pThis, _Inout_ CSC_IContainer* CONST pOther);
+static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerCopy(_Inout_ CSC_IContainer* CONST pThis, _In_ CONST CSC_IContainer* CONST pSrc);
+static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerMove(_Inout_ CSC_IContainer* CONST pThis, _Inout_ CSC_IContainer* CONST pSrc);
 static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerInsertRange(_Inout_ CSC_IContainer* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements);
 static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerRemoveRange(_Inout_ CSC_IContainer* CONST pThis, _In_ CONST CSC_SIZE_T removeIndex, _In_ CONST CSC_SIZE_T numOfElements);
 static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerSwapValues(_Inout_ CSC_IContainer* CONST pThis, _In_ CONST CSC_SIZE_T firstIndex, _In_ CONST CSC_SIZE_T secondIndex);
@@ -92,8 +91,8 @@ static CONST CSC_DynamicArrayVirtualTable g_dynamicArrayVirtualTable =
 };
 
 
-static CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeWithCopyImpl(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc, _In_ CONST CSC_BOOLEAN useInitReserve);
-static CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeWithArrayImpl(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_PCVOID pElements, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable, _In_ CONST CSC_BOOLEAN useInitReserve);
+static CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeCopyImpl(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc, _In_ CONST CSC_BOOLEAN useInitReserve);
+static CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeArrayImpl(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_PCVOID pElements, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable, _In_ CONST CSC_BOOLEAN useInitReserve);
 static CSC_STATUS CSCMETHOD CSC_DynamicArrayZeroMemory(_Out_ CSC_DynamicArray* CONST pThis);
 static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue, _In_ CONST CSC_BOOLEAN reserve, _In_ CONST CSC_BOOLEAN shrink);
 static CSC_STATUS CSCMETHOD CSC_DynamicArrayPopImpl(_Inout_ CSC_DynamicArray* CONST pThis, _When_(return == CSC_STATUS_SUCCESS, _Out_opt_) CONST CSC_PVOID pValue, _In_ CONST CSC_BOOLEAN shrink, _In_ CONST CSC_BOOLEAN front);
@@ -130,7 +129,9 @@ static CSC_SIZE_T CSCAPI CSC_DynamicArrayCalculateAllocReserve(_In_ CONST CSC_SI
 
     if (requestedSize >= CSC_DYNAMIC_ARRAY_LINEAR_ALLOCATION_THRESHOLD)
     {
-        return (requestedSize & (~(CSC_DYNAMIC_ARRAY_LINEAR_ALLOCATION_THRESHOLD - (CSC_SIZE_T)1))) + ((CSC_SIZE_T)2 * CSC_DYNAMIC_ARRAY_LINEAR_ALLOCATION_THRESHOLD);
+        calculatedSize = (requestedSize & (~(CSC_DYNAMIC_ARRAY_LINEAR_ALLOCATION_THRESHOLD - (CSC_SIZE_T)1))) + (CSC_DYNAMIC_ARRAY_LINEAR_ALLOCATION_THRESHOLD << (CSC_SIZE_T)1);
+
+        return (calculatedSize > CSC_DYNAMIC_ARRAY_MAXIMUM_SPACE) ? CSC_DYNAMIC_ARRAY_MAXIMUM_SPACE : calculatedSize;
     }
     else
     {
@@ -143,21 +144,28 @@ static CSC_SIZE_T CSCAPI CSC_DynamicArrayCalculateAllocReserve(_In_ CONST CSC_SI
     }
 }
 
-static CSC_SIZE_T CSCAPI CSC_DynamicArrayCalculateRequestResize(_In_ CONST CSC_DynamicArray* CONST pDynamicArray, _In_ CONST CSC_SIZE_T numOfReserveElements, _In_ CONST CSC_BOOLEAN reserve)
+static CSC_SIZE_T CSCAPI CSC_DynamicArrayCalculateRequestResize(_In_ CONST CSC_DynamicArray* CONST pDynamicArray, _In_ CONST CSC_SIZE_T numOfReserveElements, _In_ CONST CSC_BOOLEAN reserve, _In_ CONST CSC_BOOLEAN shrink)
 {
-    CSC_SIZE_T requestedSize, calculatedReserve;
+    CSC_SIZE_T requestedSize, calculatedReserve, elementsToReserve;
 
     if (CSC_DynamicArrayIsValid(pDynamicArray) != CSC_STATUS_SUCCESS || numOfReserveElements > CSC_DYNAMIC_ARRAY_MAXIMUM_SPACE / pDynamicArray->elementSize)
     {
         return CSC_DYNAMIC_ARRAY_CALCULATION_ERROR;
     }
 
-    if ((reserve) ? (numOfReserveElements <= pDynamicArray->elementCount) : (numOfReserveElements == pDynamicArray->elementCount))
+    if (!shrink && ((reserve) ? (numOfReserveElements <= pDynamicArray->elementCount) : (numOfReserveElements == pDynamicArray->elementCount)))
     {
         return pDynamicArray->reservedSpace;
     }
 
-    requestedSize = pDynamicArray->elementSize * numOfReserveElements;
+    elementsToReserve = (reserve && numOfReserveElements < pDynamicArray->elementCount) ? pDynamicArray->elementCount : numOfReserveElements;
+
+    if (!elementsToReserve)
+    {
+        return (CSC_SIZE_T)0;
+    }
+
+    requestedSize = pDynamicArray->elementSize * elementsToReserve;
 
     if (requestedSize >= CSC_DYNAMIC_ARRAY_MAXIMUM_SPACE)
     {
@@ -201,8 +209,10 @@ static CSC_SIZE_T CSCAPI CSC_DynamicArrayCalculatePushSize(_In_ CONST CSC_Dynami
     {
         return pDynamicArray->reservedSpace;
     }
-
-    return CSC_DynamicArrayCalculateRequestResize(pDynamicArray, pDynamicArray->elementCount + (CSC_SIZE_T)1, (CSC_BOOLEAN)TRUE);
+    else
+    {
+        return CSC_DynamicArrayCalculateRequestResize(pDynamicArray, pDynamicArray->elementCount + (CSC_SIZE_T)1, (CSC_BOOLEAN)TRUE, (CSC_BOOLEAN)FALSE);
+    }
 }
 
 static CSC_SIZE_T CSCAPI CSC_DynamicArrayCalculatePopSize(_In_ CONST CSC_DynamicArray* CONST pDynamicArray)
@@ -261,7 +271,7 @@ static CSC_SIZE_T CSCAPI CSC_DynamicArrayCalculatePopSize(_In_ CONST CSC_Dynamic
 }
 
 
-CSC_STATUS CSCMETHOD CSC_DynamicArrayInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable)
+CSC_STATUS CSCMETHOD CSC_DynamicArrayInitialize(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable)
 {
     CSC_STATUS status = CSC_DynamicArrayIsValid(pThis);
 
@@ -289,7 +299,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayInitialize(_When_(return == CSC_STATUS_SUCC
     pThis->elementSize = elementSize;
     pThis->elementCount = (CSC_SIZE_T)0;
     pThis->reservedSpace = (CSC_SIZE_T)0;
-    pThis->pData = NULL;
+    pThis->pData = (CSC_PVOID)NULL;
 
     pThis->pIIterator = (CSC_IIterator*)NULL;
     pThis->pIAllocator = pIAllocator;
@@ -299,7 +309,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayInitialize(_When_(return == CSC_STATUS_SUCC
     return CSC_STATUS_SUCCESS;
 }
 
-CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeWithSize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable)
+CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeSize(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable)
 {
     CSC_STATUS status = CSC_DynamicArrayIsValid(pThis);
 
@@ -336,12 +346,12 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeWithSize(_When_(return == CSC_STA
     return status;
 }
 
-CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeWithCopy(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc)
+CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeCopy(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc)
 {
-    return CSC_DynamicArrayInitializeWithCopyImpl(pThis, pSrc, (CSC_BOOLEAN)TRUE);
+    return CSC_DynamicArrayInitializeCopyImpl(pThis, pSrc, (CSC_BOOLEAN)TRUE);
 }
 
-static CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeWithCopyImpl(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc, _In_ CONST CSC_BOOLEAN useInitReserve)
+static CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeCopyImpl(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc, _In_ CONST CSC_BOOLEAN useInitReserve)
 {
     CSC_STATUS status = CSC_DynamicArrayIsValid(pThis);
 
@@ -358,7 +368,7 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeWithCopyImpl(_When_(return
 
     if (pSrc->elementCount)
     {
-        status = CSC_DynamicArrayInitializeWithArrayImpl(pThis, pSrc->elementSize, pSrc->elementCount, (CSC_PCVOID)pSrc->pData, pSrc->pIAllocator, pSrc->pNestedContainerVTable, useInitReserve);
+        status = CSC_DynamicArrayInitializeArrayImpl(pThis, pSrc->elementSize, pSrc->elementCount, (CSC_PCVOID)pSrc->pData, pSrc->pIAllocator, pSrc->pNestedContainerVTable, useInitReserve);
     }
     else
     {
@@ -368,12 +378,12 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeWithCopyImpl(_When_(return
     return status;
 }
 
-CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeWithArray(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_PCVOID pElements, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable)
+CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeArray(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_PCVOID pElements, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable)
 {
-    return CSC_DynamicArrayInitializeWithArrayImpl(pThis, elementSize, numOfElements, pElements, pIAllocator, pNestedContainerVTable, (CSC_BOOLEAN)TRUE);
+    return CSC_DynamicArrayInitializeArrayImpl(pThis, elementSize, numOfElements, pElements, pIAllocator, pNestedContainerVTable, (CSC_BOOLEAN)TRUE);
 }
 
-static CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeWithArrayImpl(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_PCVOID pElements, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable, _In_ CONST CSC_BOOLEAN useInitReserve)
+static CSC_STATUS CSCMETHOD CSC_DynamicArrayInitializeArrayImpl(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_PCVOID pElements, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable, _In_ CONST CSC_BOOLEAN useInitReserve)
 {
     CSC_STATUS status = CSC_DynamicArrayIsValid(pThis);
 
@@ -425,7 +435,8 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayResize(_Inout_ CSC_DynamicArray* CONST pThi
 
     if (pThis->pNestedContainerVTable)
     {
-        status = CSC_DynamicArrayInitializeWithCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)TRUE);
+        CSC_DynamicArrayZeroMemory(&arrayBuffer);
+        status = CSC_DynamicArrayInitializeCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)TRUE);
 
         if (status != CSC_STATUS_SUCCESS)
         {
@@ -480,7 +491,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayResize(_Inout_ CSC_DynamicArray* CONST pThi
 
 CSC_STATUS CSCMETHOD CSC_DynamicArrayLazyResize(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue)
 {
-    CSC_SIZE_T oldSize, oldReserve;
+    CSC_SIZE_T oldSize, oldReserve, allocationSize;
     CSC_PVOID pOldData;
     CSC_STATUS status;
     CSC_DynamicArray arrayBuffer;
@@ -492,7 +503,27 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayLazyResize(_Inout_ CSC_DynamicArray* CONST 
 
     if (pThis->pNestedContainerVTable)
     {
-        status = CSC_DynamicArrayInitializeWithCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)TRUE);
+        status = CSC_DynamicArrayIsValid(pThis);
+
+        if (status != CSC_STATUS_SUCCESS)
+        {
+            return status;
+        }
+
+        allocationSize = CSC_DynamicArrayCalculateRequestResize(pThis, numOfElements, (CSC_BOOLEAN)FALSE, (CSC_BOOLEAN)FALSE);
+
+        if (allocationSize == CSC_DYNAMIC_ARRAY_CALCULATION_ERROR)
+        {
+            return CSC_STATUS_INVALID_PARAMETER;
+        }
+
+        if (allocationSize <= pThis->reservedSpace)
+        {
+            return CSC_DynamicArrayResizeImpl(pThis, numOfElements, pDefaultValue, (CSC_BOOLEAN)FALSE, (CSC_BOOLEAN)FALSE);
+        }
+
+        CSC_DynamicArrayZeroMemory(&arrayBuffer);
+        status = CSC_DynamicArrayInitializeCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)TRUE);
 
         if (status != CSC_STATUS_SUCCESS)
         {
@@ -559,7 +590,20 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayReserve(_Inout_ CSC_DynamicArray* CONST pTh
 
     if (pThis->pNestedContainerVTable)
     {
-        status = CSC_DynamicArrayInitializeWithCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)TRUE);
+        status = CSC_DynamicArrayIsValid(pThis);
+
+        if (status != CSC_STATUS_SUCCESS)
+        {
+            return status;
+        }
+
+        if (numOfElements <= pThis->reservedSpace / pThis->elementSize)
+        {
+            return CSC_STATUS_SUCCESS;
+        }
+
+        CSC_DynamicArrayZeroMemory(&arrayBuffer);
+        status = CSC_DynamicArrayInitializeCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)TRUE);
 
         if (status != CSC_STATUS_SUCCESS)
         {
@@ -600,7 +644,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayReserve(_Inout_ CSC_DynamicArray* CONST pTh
 
 CSC_STATUS CSCMETHOD CSC_DynamicArrayShrinkToFit(_Inout_ CSC_DynamicArray* CONST pThis)
 {
-    CSC_SIZE_T oldReserve;
+    CSC_SIZE_T oldReserve, allocationSize;
     CSC_PVOID pOldData;
     CSC_STATUS status;
     CSC_DynamicArray arrayBuffer;
@@ -612,7 +656,27 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayShrinkToFit(_Inout_ CSC_DynamicArray* CONST
 
     if (pThis->pNestedContainerVTable)
     {
-        status = CSC_DynamicArrayInitializeWithCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)FALSE);
+        status = CSC_DynamicArrayIsValid(pThis);
+
+        if (status != CSC_STATUS_SUCCESS)
+        {
+            return status;
+        }
+
+        allocationSize = CSC_DynamicArrayCalculateRequestResize(pThis, pThis->elementCount, (CSC_BOOLEAN)TRUE, (CSC_BOOLEAN)TRUE);
+
+        if (allocationSize == CSC_DYNAMIC_ARRAY_CALCULATION_ERROR)
+        {
+            return CSC_STATUS_INVALID_PARAMETER;
+        }
+
+        if (allocationSize >= pThis->reservedSpace)
+        {
+            return CSC_STATUS_SUCCESS;
+        }
+
+        CSC_DynamicArrayZeroMemory(&arrayBuffer);
+        status = CSC_DynamicArrayInitializeCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)FALSE);
 
         if (status != CSC_STATUS_SUCCESS)
         {
@@ -654,10 +718,11 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayShrinkToFit(_Inout_ CSC_DynamicArray* CONST
 static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue, _In_ CONST CSC_BOOLEAN reserve, _In_ CONST CSC_BOOLEAN shrink)
 {
     CSC_PVOID pNewData;
+    CSC_DynamicArray snapshot;
     CSC_IContainer* pIteratorIContainer;
     CSC_IContainer* pIteratorIContainerSrc;
     CONST CSC_IContainer* pDefaultValueIContainer;
-    CSC_SIZE_T allocationSize, iterator, oldSize, defaultValueElementSize;
+    CSC_SIZE_T allocationSize, iterator, defaultValueElementSize;
     CSC_STATUS status = CSC_DynamicArrayIsValid(pThis);
 
     if (status != CSC_STATUS_SUCCESS)
@@ -665,12 +730,14 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
         return status;
     }
 
-    if (!reserve && numOfElements > pThis->elementCount && pThis->pNestedContainerVTable && !pDefaultValue)
+    snapshot = *pThis;
+
+    if (!reserve && numOfElements > snapshot.elementCount && snapshot.pNestedContainerVTable && !pDefaultValue)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
 
-    allocationSize = CSC_DynamicArrayCalculateRequestResize(pThis, numOfElements, reserve);
+    allocationSize = CSC_DynamicArrayCalculateRequestResize(pThis, numOfElements, reserve, shrink);
 
     if (allocationSize == CSC_DYNAMIC_ARRAY_CALCULATION_ERROR)
     {
@@ -679,36 +746,38 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
 
     if (reserve)
     {
-        if ((shrink) ? (allocationSize >= pThis->reservedSpace) : (allocationSize <= pThis->reservedSpace))
+        if ((shrink) ? (allocationSize >= snapshot.reservedSpace) : (allocationSize <= snapshot.reservedSpace))
         {
             return CSC_STATUS_SUCCESS;
         }
     }
     else
     {
-        if ((shrink) ? (allocationSize == pThis->reservedSpace) : (allocationSize <= pThis->reservedSpace))
+        if ((shrink) ? (allocationSize == snapshot.reservedSpace) : (allocationSize <= snapshot.reservedSpace))
         {
-            if (numOfElements > pThis->elementCount)
+            if (numOfElements > snapshot.elementCount)
             {
-                if (pThis->pNestedContainerVTable)
+                if (snapshot.pNestedContainerVTable)
                 {
                     pDefaultValueIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)pDefaultValue, csc_bit_IContainer);
 
-                    if (!pDefaultValueIContainer || pDefaultValueIContainer->pIContainerVirtualTable != pThis->pNestedContainerVTable)
+                    if (!pDefaultValueIContainer || pDefaultValueIContainer->pIContainerVirtualTable != snapshot.pNestedContainerVTable)
                     {
                         return CSC_STATUS_INVALID_PARAMETER;
                     }
 
-                    defaultValueElementSize = pThis->pNestedContainerVTable->pGetElementSize(pDefaultValueIContainer);
+                    defaultValueElementSize = snapshot.pNestedContainerVTable->pGetElementSize(pDefaultValueIContainer);
 
                     if (!defaultValueElementSize)
                     {
                         return CSC_STATUS_INVALID_PARAMETER;
                     }
 
-                    for (iterator = pThis->elementCount; iterator < numOfElements; ++iterator)
+                    CSC_MemoryUtilsSetZeroMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * snapshot.elementCount), snapshot.elementSize * (numOfElements - snapshot.elementCount));
+
+                    for (iterator = snapshot.elementCount; iterator < numOfElements; ++iterator)
                     {
-                        status = pThis->pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), defaultValueElementSize, pThis->pIAllocator);
+                        status = snapshot.pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), defaultValueElementSize, snapshot.pIAllocator);
 
                         if (status != CSC_STATUS_SUCCESS)
                         {
@@ -716,8 +785,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                             break;
                         }
 
-                        pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                        status = pThis->pNestedContainerVTable->pCopy(pIteratorIContainer, pDefaultValueIContainer);
+                        pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                        status = snapshot.pNestedContainerVTable->pCopy(pIteratorIContainer, pDefaultValueIContainer);
 
                         if (status != CSC_STATUS_SUCCESS)
                         {
@@ -727,13 +796,13 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
 
                     if (status != CSC_STATUS_SUCCESS)
                     {
-                        while (iterator >= pThis->elementCount && iterator < numOfElements)
+                        while (iterator >= snapshot.elementCount && iterator < numOfElements)
                         {
-                            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                            pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                            snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
 
-                            if (iterator == pThis->elementCount)
-                            {
+                            if (iterator == snapshot.elementCount)
+                            {   
                                 break;
                             }
 
@@ -747,11 +816,18 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                 {
                     if (pDefaultValue)
                     {
-                        status = CSC_MemoryUtilsSetArrayValue((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + pThis->elementSize * pThis->elementCount), pDefaultValue, pThis->elementSize, numOfElements - pThis->elementCount);
+                        if (snapshot.elementSize == (CSC_SIZE_T)1)
+                        {
+                            status = CSC_MemoryUtilsSetMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementCount), *(CONST CSC_BYTE* CONST)pDefaultValue, numOfElements - snapshot.elementCount);
+                        }
+                        else
+                        {
+                            status = CSC_MemoryUtilsSetArrayValue((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * snapshot.elementCount), pDefaultValue, snapshot.elementSize, numOfElements - snapshot.elementCount);
+                        }
                     }
                     else
                     {
-                        status = CSC_MemoryUtilsSetZeroMemory((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + pThis->elementSize * pThis->elementCount), pThis->elementSize * (numOfElements - pThis->elementCount));
+                        status = CSC_MemoryUtilsSetZeroMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * snapshot.elementCount), snapshot.elementSize * (numOfElements - snapshot.elementCount));
                     }
 
                     if (status != CSC_STATUS_SUCCESS)
@@ -760,31 +836,29 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                     }
                 }
 
-                oldSize = pThis->elementCount;
                 pThis->elementCount = numOfElements;
 
-                if (pThis->pIIterator)
+                if (snapshot.pIIterator)
                 {
-                    CSC_IIteratorOnInsertion(pThis->pIIterator, oldSize, numOfElements - oldSize, numOfElements);
+                    CSC_IIteratorOnInsertion(snapshot.pIIterator, snapshot.elementCount, numOfElements - snapshot.elementCount, numOfElements);
                 }
             }
-            else if (numOfElements < pThis->elementCount)
+            else if (numOfElements < snapshot.elementCount)
             {
-                if (pThis->pNestedContainerVTable)
+                if (snapshot.pNestedContainerVTable)
                 {
-                    for (iterator = numOfElements; iterator < pThis->elementCount; ++iterator)
+                    for (iterator = numOfElements; iterator < snapshot.elementCount; ++iterator)
                     {
-                        pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                        pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                        pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                        snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
                     }
                 }
 
-                oldSize = pThis->elementCount;
                 pThis->elementCount = numOfElements;
 
-                if (pThis->pIIterator)
+                if (snapshot.pIIterator)
                 {
-                    CSC_IIteratorOnRemoval(pThis->pIIterator, numOfElements, oldSize - numOfElements, numOfElements);
+                    CSC_IIteratorOnRemoval(snapshot.pIIterator, numOfElements, snapshot.elementCount - numOfElements, numOfElements);
                 }
             }
 
@@ -792,14 +866,14 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
         }
     }
 
-    if (!CSC_IAllocatorIsUsable(pThis->pIAllocator))
+    if (!CSC_IAllocatorIsUsable(snapshot.pIAllocator))
     {
         return CSC_STATUS_GENERAL_FAILURE;
     }
 
     if (!allocationSize || (!reserve && !numOfElements))
     {
-        if (pThis->pData)
+        if (snapshot.pData)
         {
             status = CSC_DynamicArrayErase(pThis);
         }
@@ -807,23 +881,25 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
         return status;
     }
 
-    pNewData = CSC_IAllocatorAlloc(pThis->pIAllocator, allocationSize);
+    pNewData = CSC_IAllocatorAlloc(snapshot.pIAllocator, allocationSize);
 
     if (!pNewData)
     {
         return CSC_STATUS_MEMORY_NOT_ALLOCATED;
     }
 
-    if (pThis->pData)
+    if (snapshot.pData)
     {
-        if (reserve)
+        if (reserve || numOfElements == snapshot.elementCount)
         {
-            if (pThis->pNestedContainerVTable)
+            if (snapshot.pNestedContainerVTable)
             {
-                for (iterator = (CSC_SIZE_T)0; iterator < pThis->elementCount; ++iterator)
+                CSC_MemoryUtilsSetZeroMemory(pNewData, snapshot.elementSize * snapshot.elementCount);
+
+                for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount; ++iterator)
                 {
-                    pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                    status = pThis->pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), pThis->pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), pThis->pIAllocator);
+                    pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                    status = snapshot.pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), snapshot.pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), snapshot.pIAllocator);
 
                     if (status != CSC_STATUS_SUCCESS)
                     {
@@ -831,8 +907,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                         break;
                     }
 
-                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                    status = pThis->pNestedContainerVTable->pCopy(pIteratorIContainer, (CONST CSC_IContainer*)pIteratorIContainerSrc);
+                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                    status = snapshot.pNestedContainerVTable->pCopy(pIteratorIContainer, (CONST CSC_IContainer*)pIteratorIContainerSrc);
 
                     if (status != CSC_STATUS_SUCCESS)
                     {
@@ -842,10 +918,10 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
-                    while (iterator >= (CSC_SIZE_T)0 && iterator < pThis->elementCount)
+                    while (iterator >= (CSC_SIZE_T)0 && iterator < snapshot.elementCount)
                     {
-                        pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                        pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                        pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                        snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
 
                         if (!iterator)
                         {
@@ -857,44 +933,46 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                 }
                 else
                 {
-                    for (iterator = (CSC_SIZE_T)0; iterator < pThis->elementCount; ++iterator)
+                    for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount; ++iterator)
                     {
-                        pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                        pThis->pNestedContainerVTable->pDestroy(pIteratorIContainerSrc);
+                        pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                        snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainerSrc);
                     }
                 }
             }
             else
             {
-                status = CSC_MemoryUtilsCopyMemory(pNewData, (CSC_PCVOID)pThis->pData, pThis->elementSize * pThis->elementCount);
+                status = CSC_MemoryUtilsCopyMemory(pNewData, (CSC_PCVOID)snapshot.pData, snapshot.elementSize * snapshot.elementCount);
             }
         }
         else
         {
-            if (numOfElements > pThis->elementCount)
+            if (numOfElements > snapshot.elementCount)
             {
-                if (pThis->pNestedContainerVTable)
+                if (snapshot.pNestedContainerVTable)
                 {
                     pDefaultValueIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)pDefaultValue, csc_bit_IContainer);
 
-                    if (!pDefaultValueIContainer || pDefaultValueIContainer->pIContainerVirtualTable != pThis->pNestedContainerVTable)
+                    if (!pDefaultValueIContainer || pDefaultValueIContainer->pIContainerVirtualTable != snapshot.pNestedContainerVTable)
                     {
-                        CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                        CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                         return CSC_STATUS_INVALID_PARAMETER;
                     }
 
-                    defaultValueElementSize = pThis->pNestedContainerVTable->pGetElementSize(pDefaultValueIContainer);
+                    defaultValueElementSize = snapshot.pNestedContainerVTable->pGetElementSize(pDefaultValueIContainer);
 
                     if (!defaultValueElementSize)
                     {
-                        CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                        CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                         return CSC_STATUS_INVALID_PARAMETER;
                     }
 
-                    for (iterator = (CSC_SIZE_T)0; iterator < pThis->elementCount; ++iterator)
+                    CSC_MemoryUtilsSetZeroMemory(pNewData, snapshot.elementSize * numOfElements);
+
+                    for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount; ++iterator)
                     {
-                        pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                        status = pThis->pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), pThis->pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), pThis->pIAllocator);
+                        pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                        status = snapshot.pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), snapshot.pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), snapshot.pIAllocator);
 
                         if (status != CSC_STATUS_SUCCESS)
                         {
@@ -902,8 +980,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                             break;
                         }
 
-                        pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                        status = pThis->pNestedContainerVTable->pCopy(pIteratorIContainer, (CONST CSC_IContainer*)pIteratorIContainerSrc);
+                        pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                        status = snapshot.pNestedContainerVTable->pCopy(pIteratorIContainer, (CONST CSC_IContainer*)pIteratorIContainerSrc);
 
                         if (status != CSC_STATUS_SUCCESS)
                         {
@@ -913,10 +991,10 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
 
                     if (status != CSC_STATUS_SUCCESS)
                     {
-                        while (iterator >= (CSC_SIZE_T)0 && iterator < pThis->elementCount)
+                        while (iterator >= (CSC_SIZE_T)0 && iterator < snapshot.elementCount)
                         {
-                            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                            pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                            snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
 
                             if (!iterator)
                             {
@@ -928,9 +1006,9 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                     }
                     else
                     {
-                        for (iterator = pThis->elementCount; iterator < numOfElements; ++iterator)
+                        for (iterator = snapshot.elementCount; iterator < numOfElements; ++iterator)
                         {
-                            status = pThis->pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), defaultValueElementSize, pThis->pIAllocator);
+                            status = snapshot.pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), defaultValueElementSize, snapshot.pIAllocator);
 
                             if (status != CSC_STATUS_SUCCESS)
                             {
@@ -938,8 +1016,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                                 break;
                             }
 
-                            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                            status = pThis->pNestedContainerVTable->pCopy(pIteratorIContainer, pDefaultValueIContainer);
+                            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                            status = snapshot.pNestedContainerVTable->pCopy(pIteratorIContainer, pDefaultValueIContainer);
 
                             if (status != CSC_STATUS_SUCCESS)
                             {
@@ -951,8 +1029,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                         {
                             while (iterator >= (CSC_SIZE_T)0 && iterator < numOfElements)
                             {
-                                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                                pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                                snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
 
                                 if (!iterator)
                                 {
@@ -964,39 +1042,48 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                         }
                         else
                         {
-                            for (iterator = (CSC_SIZE_T)0; iterator < pThis->elementCount; ++iterator)
+                            for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount; ++iterator)
                             {
-                                pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                                pThis->pNestedContainerVTable->pDestroy(pIteratorIContainerSrc);
+                                pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                                snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainerSrc);
                             }
                         }
                     }
                 }
                 else
                 {
-                    status = CSC_MemoryUtilsCopyMemory(pNewData, (CSC_PCVOID)pThis->pData, pThis->elementSize * pThis->elementCount);
+                    status = CSC_MemoryUtilsCopyMemory(pNewData, (CSC_PCVOID)snapshot.pData, snapshot.elementSize * snapshot.elementCount);
 
                     if (status == CSC_STATUS_SUCCESS)
                     {
                         if (pDefaultValue)
                         {
-                            status = CSC_MemoryUtilsSetArrayValue((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * pThis->elementCount), pDefaultValue, pThis->elementSize, numOfElements - pThis->elementCount);
+                            if (snapshot.elementSize == (CSC_SIZE_T)1)
+                            {
+                                status = CSC_MemoryUtilsSetMemory((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementCount), *(CONST CSC_BYTE* CONST)pDefaultValue, numOfElements - snapshot.elementCount);
+                            }
+                            else
+                            {
+                                status = CSC_MemoryUtilsSetArrayValue((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * snapshot.elementCount), pDefaultValue, snapshot.elementSize, numOfElements - snapshot.elementCount);
+                            }
                         }
                         else
                         {
-                            status = CSC_MemoryUtilsSetZeroMemory((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * pThis->elementCount), pThis->elementSize * (numOfElements - pThis->elementCount));
+                            status = CSC_MemoryUtilsSetZeroMemory((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * snapshot.elementCount), snapshot.elementSize * (numOfElements - snapshot.elementCount));
                         }
                     }
                 }
             }
-            else if (numOfElements < pThis->elementCount)
+            else if (numOfElements < snapshot.elementCount)
             {
-                if (pThis->pNestedContainerVTable)
+                if (snapshot.pNestedContainerVTable)
                 {
+                    CSC_MemoryUtilsSetZeroMemory(pNewData, snapshot.elementSize * numOfElements);
+
                     for (iterator = (CSC_SIZE_T)0; iterator < numOfElements; ++iterator)
                     {
-                        pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                        status = pThis->pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), pThis->pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), pThis->pIAllocator);
+                        pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                        status = snapshot.pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), snapshot.pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), snapshot.pIAllocator);
 
                         if (status != CSC_STATUS_SUCCESS)
                         {
@@ -1004,8 +1091,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                             break;
                         }
 
-                        pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                        status = pThis->pNestedContainerVTable->pCopy(pIteratorIContainer, (CONST CSC_IContainer*)pIteratorIContainerSrc);
+                        pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                        status = snapshot.pNestedContainerVTable->pCopy(pIteratorIContainer, (CONST CSC_IContainer*)pIteratorIContainerSrc);
 
                         if (status != CSC_STATUS_SUCCESS)
                         {
@@ -1017,8 +1104,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                     {
                         while (iterator >= (CSC_SIZE_T)0 && iterator < numOfElements)
                         {
-                            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                            pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                            snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
 
                             if (!iterator)
                             {
@@ -1030,51 +1117,53 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                     }
                     else
                     {
-                        for (iterator = (CSC_SIZE_T)0; iterator < pThis->elementCount; ++iterator)
+                        for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount; ++iterator)
                         {
-                            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                            pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                            snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
                         }
                     }
                 }
                 else
                 {
-                    status = CSC_MemoryUtilsCopyMemory(pNewData, (CSC_PCVOID)pThis->pData, pThis->elementSize * numOfElements);
+                    status = CSC_MemoryUtilsCopyMemory(pNewData, (CSC_PCVOID)snapshot.pData, snapshot.elementSize * numOfElements);
                 }
             }
         }
 
         if (status != CSC_STATUS_SUCCESS)
         {
-            CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+            CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
             return status;
         }
 
-        CSC_IAllocatorFree(pThis->pIAllocator, pThis->pData, pThis->reservedSpace);
+        CSC_IAllocatorFree(snapshot.pIAllocator, snapshot.pData, snapshot.reservedSpace);
     }
     else if (!reserve)
     {
-        if (pThis->pNestedContainerVTable)
+        if (snapshot.pNestedContainerVTable)
         {
             pDefaultValueIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)pDefaultValue, csc_bit_IContainer);
 
-            if (!pDefaultValueIContainer || pDefaultValueIContainer->pIContainerVirtualTable != pThis->pNestedContainerVTable)
+            if (!pDefaultValueIContainer || pDefaultValueIContainer->pIContainerVirtualTable != snapshot.pNestedContainerVTable)
             {
-                CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                 return CSC_STATUS_INVALID_PARAMETER;
             }
 
-            defaultValueElementSize = pThis->pNestedContainerVTable->pGetElementSize(pDefaultValueIContainer);
+            defaultValueElementSize = snapshot.pNestedContainerVTable->pGetElementSize(pDefaultValueIContainer);
 
             if (!defaultValueElementSize)
             {
-                CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                 return CSC_STATUS_INVALID_PARAMETER;
             }
 
+            CSC_MemoryUtilsSetZeroMemory(pNewData, snapshot.elementSize * numOfElements);
+
             for (iterator = (CSC_SIZE_T)0; iterator < numOfElements; ++iterator)
             {
-                status = pThis->pNestedContainerVTable->pInitialize((CSC_PVOID)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), defaultValueElementSize, pThis->pIAllocator);
+                status = snapshot.pNestedContainerVTable->pInitialize((CSC_PVOID)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), defaultValueElementSize, snapshot.pIAllocator);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -1082,8 +1171,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                     break;
                 }
 
-                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                status = pThis->pNestedContainerVTable->pCopy(pIteratorIContainer, pDefaultValueIContainer);
+                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                status = snapshot.pNestedContainerVTable->pCopy(pIteratorIContainer, pDefaultValueIContainer);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -1095,8 +1184,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
             {
                 while (iterator >= (CSC_SIZE_T)0 && iterator < numOfElements)
                 {
-                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                    pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                    snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
 
                     if (!iterator)
                     {
@@ -1106,7 +1195,7 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
                     --iterator;
                 }
 
-                CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                 return status;
             }
         }
@@ -1114,16 +1203,23 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
         {
             if (pDefaultValue)
             {
-                status = CSC_MemoryUtilsSetArrayValue(pNewData, pDefaultValue, pThis->elementSize, numOfElements);
+                if (snapshot.elementSize == (CSC_SIZE_T)1)
+                {
+                    status = CSC_MemoryUtilsSetMemory(pNewData, *(CONST CSC_BYTE* CONST)pDefaultValue, numOfElements);
+                }
+                else
+                {
+                    status = CSC_MemoryUtilsSetArrayValue(pNewData, pDefaultValue, snapshot.elementSize, numOfElements);
+                }
             }
             else
             {
-                status = CSC_MemoryUtilsSetZeroMemory(pNewData, pThis->elementSize * numOfElements);
+                status = CSC_MemoryUtilsSetZeroMemory(pNewData, snapshot.elementSize * numOfElements);
             }
 
             if (status != CSC_STATUS_SUCCESS)
             {
-                CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                 return status;
             }
         }
@@ -1134,28 +1230,27 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayResizeImpl(_Inout_ CSC_DynamicArray*
 
     if (!reserve)
     {
-        oldSize = pThis->elementCount;
         pThis->elementCount = numOfElements;
 
-        if (pThis->pIIterator)
+        if (snapshot.pIIterator)
         {
-            if (numOfElements > oldSize)
+            if (numOfElements > snapshot.elementCount)
             {
-                CSC_IIteratorOnInsertion(pThis->pIIterator, oldSize, numOfElements - oldSize, numOfElements);
+                CSC_IIteratorOnInsertion(snapshot.pIIterator, snapshot.elementCount, numOfElements - snapshot.elementCount, numOfElements);
             }
-            else if (numOfElements < oldSize)
+            else if (numOfElements < snapshot.elementCount)
             {
-                CSC_IIteratorOnRemoval(pThis->pIIterator, numOfElements, oldSize - numOfElements, numOfElements);
+                CSC_IIteratorOnRemoval(snapshot.pIIterator, numOfElements, snapshot.elementCount - numOfElements, numOfElements);
             }
             else
             {
-                CSC_IIteratorUpdateIteration(pThis->pIIterator);
+                CSC_IIteratorUpdateIteration(snapshot.pIIterator);
             }
         }
     }
-    else if (pThis->pIIterator)
+    else if (snapshot.pIIterator)
     {
-        CSC_IIteratorUpdateIteration(pThis->pIIterator);
+        CSC_IIteratorUpdateIteration(snapshot.pIIterator);
     }
 
     return CSC_STATUS_SUCCESS;
@@ -1181,7 +1276,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayDestroy(_Inout_ CSC_DynamicArray* CONST pTh
 
 CSC_STATUS CSCMETHOD CSC_DynamicArrayErase(_Inout_ CSC_DynamicArray* CONST pThis)
 {
-    CONST CSC_STATUS status = CSC_DynamicArrayClear(pThis);
+    CSC_STATUS status = CSC_DynamicArrayIsValid(pThis);
 
     if (status != CSC_STATUS_SUCCESS)
     {
@@ -1195,11 +1290,17 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayErase(_Inout_ CSC_DynamicArray* CONST pThis
             return CSC_STATUS_GENERAL_FAILURE;
         }
 
-        CSC_IAllocatorFree(pThis->pIAllocator, pThis->pData, pThis->reservedSpace);
-        pThis->pData = NULL;
-    }
+        status = CSC_DynamicArrayClear(pThis);
 
-    pThis->reservedSpace = (CSC_SIZE_T)0;
+        if (status != CSC_STATUS_SUCCESS)
+        {
+            return status;
+        }
+
+        CSC_IAllocatorFree(pThis->pIAllocator, pThis->pData, pThis->reservedSpace);
+        pThis->reservedSpace = (CSC_SIZE_T)0;
+        pThis->pData = (CSC_PVOID)NULL;
+    }
 
     return CSC_STATUS_SUCCESS;
 }
@@ -1207,6 +1308,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayErase(_Inout_ CSC_DynamicArray* CONST pThis
 CSC_STATUS CSCMETHOD CSC_DynamicArrayClear(_Inout_ CSC_DynamicArray* CONST pThis)
 {
     CSC_SIZE_T iterator;
+    CSC_DynamicArray snapshot;
     CSC_IContainer* pIteratorIContainer;
     CSC_STATUS status = CSC_DynamicArrayIsValid(pThis);
 
@@ -1215,20 +1317,22 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayClear(_Inout_ CSC_DynamicArray* CONST pThis
         return status;
     }
 
-    if (pThis->elementCount && pThis->pNestedContainerVTable)
+    snapshot = *pThis;
+
+    if (snapshot.elementCount && snapshot.pNestedContainerVTable)
     {
-        for (iterator = (CSC_SIZE_T)0; iterator < pThis->elementCount; ++iterator)
+        for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount; ++iterator)
         {
-            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-            pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+            snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
         }
     }
 
     pThis->elementCount = (CSC_SIZE_T)0;
 
-    if (pThis->pIIterator)
+    if (snapshot.pIIterator)
     {
-        CSC_IIteratorInvalidateIteration(pThis->pIIterator);
+        CSC_IIteratorInvalidateIteration(snapshot.pIIterator);
     }
 
     return CSC_STATUS_SUCCESS;
@@ -1248,7 +1352,7 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayZeroMemory(_Out_ CSC_DynamicArray* C
     pThis->elementSize = (CSC_SIZE_T)0;
     pThis->elementCount = (CSC_SIZE_T)0;
     pThis->reservedSpace = (CSC_SIZE_T)0;
-    pThis->pData = NULL;
+    pThis->pData = (CSC_PVOID)NULL;
 
     pThis->pIIterator = (CSC_IIterator*)NULL;
     pThis->pIAllocator = (CONST CSC_IAllocator*)NULL;
@@ -1317,14 +1421,15 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayPopImpl(_Inout_ CSC_DynamicArray* CO
 
         if (pThis->pNestedContainerVTable)
         {
-            if (front || shrink)
+            CSC_MemoryUtilsSetZeroMemory(pValue, pThis->elementSize);
+
+            if (front)
             {
                 pElementIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)pElement, csc_bit_IContainer);
                 status = pThis->pNestedContainerVTable->pInitialize(pValue, pThis->pNestedContainerVTable->pGetElementSize(pElementIContainer), pThis->pIAllocator);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
-                    CSC_MemoryUtilsSetZeroMemory(pValue, pThis->elementSize);
                     return status;
                 }
 
@@ -1337,7 +1442,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayPopImpl(_Inout_ CSC_DynamicArray* CO
                     return status;
                 }
 
-                status = CSC_DynamicArrayInitializeWithCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)FALSE);
+                CSC_DynamicArrayZeroMemory(&arrayBuffer);
+                status = CSC_DynamicArrayInitializeCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)FALSE);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -1381,7 +1487,6 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayPopImpl(_Inout_ CSC_DynamicArray* CO
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
-                    CSC_MemoryUtilsSetZeroMemory(pValue, pThis->elementSize);
                     return status;
                 }
 
@@ -1435,7 +1540,7 @@ CSC_PVOID CSCMETHOD CSC_DynamicArrayAccessElement(_In_ CONST CSC_DynamicArray* C
 {
     if (CSC_DynamicArrayIsValid(pThis) != CSC_STATUS_SUCCESS || !pThis->reservedSpace || index >= pThis->elementCount)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -1461,6 +1566,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayFill(_Inout_ CSC_DynamicArray* CONST pThis,
         return CSC_DynamicArrayErase(pThis);
     }
 
+    CSC_DynamicArrayZeroMemory(&arrayBuffer);
     status = CSC_DynamicArrayInitialize(&arrayBuffer, pThis->elementSize, pThis->pIAllocator, pThis->pNestedContainerVTable);
 
     if (status != CSC_STATUS_SUCCESS)
@@ -1569,7 +1675,8 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayFillRange(_Inout_ CSC_DynamicArray* CONST p
             return CSC_STATUS_INVALID_PARAMETER;
         }
 
-        status = CSC_DynamicArrayInitializeWithCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)FALSE);
+        CSC_DynamicArrayZeroMemory(&arrayBuffer);
+        status = CSC_DynamicArrayInitializeCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)FALSE);
 
         if (status != CSC_STATUS_SUCCESS)
         {
@@ -1608,7 +1715,102 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayFillRange(_Inout_ CSC_DynamicArray* CONST p
     {
         if (pValue)
         {
-            status = CSC_MemoryUtilsSetArrayValue((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + pThis->elementSize * firstIndex), pValue, pThis->elementSize, numOfElements);
+            if (pThis->elementSize == (CSC_SIZE_T)1)
+            {
+                status = CSC_MemoryUtilsSetMemory((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + firstIndex), *(CONST CSC_BYTE* CONST)pValue, numOfElements);
+            }
+            else
+            {
+                status = CSC_MemoryUtilsSetArrayValue((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + pThis->elementSize * firstIndex), pValue, pThis->elementSize, numOfElements);
+            }
+        }
+        else
+        {
+            status = CSC_MemoryUtilsSetZeroMemory((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + pThis->elementSize * firstIndex), pThis->elementSize * numOfElements);
+        }
+    }
+
+    return status;
+}
+
+CSC_STATUS CSCMETHOD CSC_DynamicArrayReplaceRange(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T firstIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements)
+{
+    CSC_PVOID pOldData;
+    CSC_DynamicArray arrayBuffer;
+    CSC_SIZE_T iterator, oldReserve;
+    CSC_IContainer* pIteratorIContainer;
+    CONST CSC_IContainer* pElementIContainer;
+    CSC_STATUS status = CSC_DynamicArrayIsValid(pThis);
+
+    if (status != CSC_STATUS_SUCCESS)
+    {
+        return status;
+    }
+
+    if (firstIndex >= pThis->elementCount || numOfElements > pThis->elementCount - firstIndex || (numOfElements && pThis->pNestedContainerVTable && !pElements))
+    {
+        return CSC_STATUS_INVALID_PARAMETER;
+    }
+
+    if (!numOfElements)
+    {
+        return CSC_STATUS_SUCCESS;
+    }
+
+    if (pThis->pNestedContainerVTable)
+    {
+        for (iterator = (CSC_SIZE_T)0; iterator < numOfElements; ++iterator)
+        {
+            pElementIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pElements + pThis->elementSize * iterator), csc_bit_IContainer);
+
+            if (!pElementIContainer || pElementIContainer->pIContainerVirtualTable != pThis->pNestedContainerVTable)
+            {
+                return CSC_STATUS_INVALID_PARAMETER;
+            }
+        }
+
+        CSC_DynamicArrayZeroMemory(&arrayBuffer);
+        status = CSC_DynamicArrayInitializeCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)FALSE);
+
+        if (status != CSC_STATUS_SUCCESS)
+        {
+            return status;
+        }
+
+        for (iterator = (CSC_SIZE_T)0; iterator < numOfElements; ++iterator)
+        {
+            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)arrayBuffer.pData + arrayBuffer.elementSize * (firstIndex + iterator)), csc_bit_IContainer);
+            pElementIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pElements + pThis->elementSize * iterator), csc_bit_IContainer);
+            status = arrayBuffer.pNestedContainerVTable->pCopy(pIteratorIContainer, pElementIContainer);
+
+            if (status != CSC_STATUS_SUCCESS)
+            {
+                CSC_DynamicArrayDestroy(&arrayBuffer);
+                return status;
+            }
+        }
+
+        oldReserve = pThis->reservedSpace;
+        pOldData = pThis->pData;
+
+        pThis->reservedSpace = arrayBuffer.reservedSpace;
+        pThis->pData = arrayBuffer.pData;
+
+        arrayBuffer.reservedSpace = oldReserve;
+        arrayBuffer.pData = pOldData;
+
+        CSC_DynamicArrayDestroy(&arrayBuffer);
+
+        if (pThis->pIIterator)
+        {
+            CSC_IIteratorUpdateIteration(pThis->pIIterator);
+        }
+    }
+    else
+    {
+        if (pElements)
+        {
+            status = CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + pThis->elementSize * firstIndex), pElements, pThis->elementSize * numOfElements);
         }
         else
         {
@@ -1692,7 +1894,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayMove(_Inout_ CSC_DynamicArray* CONST pThis,
 
         pSrc->elementCount = (CSC_SIZE_T)0;
         pSrc->reservedSpace = (CSC_SIZE_T)0;
-        pSrc->pData = NULL;
+        pSrc->pData = (CSC_PVOID)NULL;
 
         if (pSrc->pIIterator)
         {
@@ -1784,6 +1986,8 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayCopyArray(_Inout_ CSC_DynamicArray* CONST p
     }
     else
     {
+        CSC_DynamicArrayZeroMemory(&arrayBuffer);
+
         if (!pNestedContainerVTable && !pElements)
         {
             status = CSC_DynamicArrayInitialize(&arrayBuffer, elementSize, pThis->pIAllocator, (CONST CSC_IContainerVirtualTable* CONST)NULL);
@@ -1793,7 +1997,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayCopyArray(_Inout_ CSC_DynamicArray* CONST p
                 return status;
             }
 
-            status = CSC_DynamicArrayResizeImpl(&arrayBuffer, numOfElements, (CONST CSC_PCVOID)NULL, (CSC_BOOLEAN)FALSE, (CSC_BOOLEAN)TRUE);
+            status = CSC_DynamicArrayResizeImpl(&arrayBuffer, numOfElements, (CONST CSC_PCVOID)NULL, (CSC_BOOLEAN)FALSE, (CSC_BOOLEAN)FALSE);
 
             if (status != CSC_STATUS_SUCCESS)
             {
@@ -1802,7 +2006,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayCopyArray(_Inout_ CSC_DynamicArray* CONST p
         }
         else
         {
-            status = CSC_DynamicArrayInitializeWithArrayImpl(&arrayBuffer, elementSize, numOfElements, pElements, pThis->pIAllocator, pNestedContainerVTable, (CSC_BOOLEAN)FALSE);
+            status = CSC_DynamicArrayInitializeArrayImpl(&arrayBuffer, elementSize, numOfElements, pElements, pThis->pIAllocator, pNestedContainerVTable, (CSC_BOOLEAN)FALSE);
         }
 
         if (status != CSC_STATUS_SUCCESS)
@@ -1864,7 +2068,13 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRange(_Inout_ CSC_DynamicArray* CONST
         return CSC_STATUS_SUCCESS;
     }
 
-    status = CSC_DynamicArrayInitializeWithCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)FALSE);
+    if (insertIndex == pThis->elementCount)
+    {
+        return CSC_DynamicArrayInsertRangeImpl(pThis, insertIndex, numOfElements, pElements, (CSC_BOOLEAN)TRUE);
+    }
+
+    CSC_DynamicArrayZeroMemory(&arrayBuffer);
+    status = CSC_DynamicArrayInitializeCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)FALSE);
 
     if (status != CSC_STATUS_SUCCESS)
     {
@@ -1911,11 +2121,6 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertCopy(_Inout_ CSC_DynamicArray* CONST 
     }
     else
     {
-        if (insertIndex > pThis->elementCount)
-        {
-            return CSC_STATUS_INVALID_PARAMETER;
-        }
-
         return ((pSrc->elementCount) ? CSC_DynamicArrayInsertRange(pThis, insertIndex, pSrc->elementCount, pSrc->pData) : CSC_STATUS_SUCCESS);
     }
 }
@@ -1933,10 +2138,25 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertMove(_Inout_ CSC_DynamicArray* CONST 
     {
         return CSC_STATUS_SUCCESS;
     }
+    else
+    {
+        CSC_DynamicArrayErase(pSrc);
+        return CSC_STATUS_SUCCESS;
+    }
+}
 
-    CSC_DynamicArrayErase(pSrc);
+CSC_STATUS CSCMETHOD CSC_DynamicArrayAppendRange(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements)
+{
+    CONST CSC_STATUS status = CSC_DynamicArrayIsValid(pThis);
 
-    return CSC_STATUS_SUCCESS;
+    if (status != CSC_STATUS_SUCCESS)
+    {
+        return status;
+    }
+    else
+    {
+        return CSC_DynamicArrayInsertRange(pThis, pThis->elementCount, numOfElements, pElements);
+    }
 }
 
 CSC_STATUS CSCMETHOD CSC_DynamicArrayAppendCopy(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc)
@@ -1966,15 +2186,32 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayAppendMove(_Inout_ CSC_DynamicArray* CONST 
     {
         return CSC_STATUS_SUCCESS;
     }
+    else
+    {
+        CSC_DynamicArrayErase(pSrc);
+        return CSC_STATUS_SUCCESS;
+    }
+}
 
-    CSC_DynamicArrayErase(pSrc);
+CSC_STATUS CSCMETHOD CSC_DynamicArrayPrependRange(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements)
+{
+    return CSC_DynamicArrayInsertRange(pThis, (CSC_SIZE_T)0, numOfElements, pElements);
+}
 
-    return CSC_STATUS_SUCCESS;
+CSC_STATUS CSCMETHOD CSC_DynamicArrayPrependCopy(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_DynamicArray* CONST pSrc)
+{
+    return CSC_DynamicArrayInsertCopy(pThis, (CSC_SIZE_T)0, pSrc);
+}
+
+CSC_STATUS CSCMETHOD CSC_DynamicArrayPrependMove(_Inout_ CSC_DynamicArray* CONST pThis, _Inout_ CSC_DynamicArray* CONST pSrc)
+{
+    return CSC_DynamicArrayInsertMove(pThis, (CSC_SIZE_T)0, pSrc);
 }
 
 static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements, _In_ CONST CSC_BOOLEAN useInitReserve)
 {
     CSC_PVOID pNewData;
+    CSC_DynamicArray snapshot;
     CSC_SIZE_T allocationSize, iterator;
     CSC_IContainer* pIteratorIContainer;
     CSC_IContainer* pIteratorIContainerSrc;
@@ -1986,7 +2223,9 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
         return status;
     }
 
-    if (insertIndex > pThis->elementCount || numOfElements > (CSC_DYNAMIC_ARRAY_MAXIMUM_SPACE / pThis->elementSize) - pThis->elementCount || (numOfElements && pThis->pNestedContainerVTable && !pElements))
+    snapshot = *pThis;
+
+    if (insertIndex > snapshot.elementCount || numOfElements > (CSC_DYNAMIC_ARRAY_MAXIMUM_SPACE / snapshot.elementSize) - snapshot.elementCount || (numOfElements && snapshot.pNestedContainerVTable && !pElements))
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
@@ -1996,9 +2235,9 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
         return CSC_STATUS_SUCCESS;
     }
 
-    if (!pThis->elementCount && useInitReserve)
+    if (!snapshot.elementCount && useInitReserve)
     {
-        allocationSize = CSC_DynamicArrayCalculateAllocReserve(pThis->elementSize, numOfElements);
+        allocationSize = CSC_DynamicArrayCalculateAllocReserve(snapshot.elementSize, numOfElements);
     }
     else
     {
@@ -2008,7 +2247,7 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
         }
         else
         {
-            allocationSize = CSC_DynamicArrayCalculateRequestResize(pThis, pThis->elementCount + numOfElements, (CSC_BOOLEAN)FALSE);
+            allocationSize = CSC_DynamicArrayCalculateRequestResize(pThis, snapshot.elementCount + numOfElements, (CSC_BOOLEAN)FALSE, (CSC_BOOLEAN)FALSE);
         }
     }
 
@@ -2017,27 +2256,29 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
         return CSC_STATUS_INVALID_PARAMETER;
     }
 
-    if (pThis->pNestedContainerVTable)
+    if (snapshot.pNestedContainerVTable)
     {
         for (iterator = (CSC_SIZE_T)0; iterator < numOfElements; ++iterator)
         {
-            pElementIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pElements + pThis->elementSize * iterator), csc_bit_IContainer);
+            pElementIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pElements + snapshot.elementSize * iterator), csc_bit_IContainer);
 
-            if (!pElementIContainer || pElementIContainer->pIContainerVirtualTable != pThis->pNestedContainerVTable)
+            if (!pElementIContainer || pElementIContainer->pIContainerVirtualTable != snapshot.pNestedContainerVTable)
             {
                 return CSC_STATUS_INVALID_PARAMETER;
             }
         }
     }
 
-    if (allocationSize <= pThis->reservedSpace)
+    if (allocationSize <= snapshot.reservedSpace)
     {
-        if (pThis->pNestedContainerVTable)
+        if (snapshot.pNestedContainerVTable)
         {
-            for (iterator = pThis->elementCount; iterator < pThis->elementCount + numOfElements; ++iterator)
+            CSC_MemoryUtilsSetZeroMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * snapshot.elementCount), snapshot.elementSize * numOfElements);
+
+            for (iterator = snapshot.elementCount; iterator < snapshot.elementCount + numOfElements; ++iterator)
             {
-                pElementIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pElements + pThis->elementSize * (iterator - pThis->elementCount)), csc_bit_IContainer);
-                status = pThis->pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE * CONST)pThis->pData + pThis->elementSize * iterator), pThis->pNestedContainerVTable->pGetElementSize(pElementIContainer), pThis->pIAllocator);
+                pElementIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pElements + snapshot.elementSize * (iterator - snapshot.elementCount)), csc_bit_IContainer);
+                status = snapshot.pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), snapshot.pNestedContainerVTable->pGetElementSize(pElementIContainer), snapshot.pIAllocator);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -2048,12 +2289,12 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
 
             if (status != CSC_STATUS_SUCCESS)
             {
-                while (iterator >= pThis->elementCount && iterator < pThis->elementCount + numOfElements)
+                while (iterator >= snapshot.elementCount && iterator < snapshot.elementCount + numOfElements)
                 {
-                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                    pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                    snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
 
-                    if (iterator == pThis->elementCount)
+                    if (iterator == snapshot.elementCount)
                     {
                         break;
                     }
@@ -2064,11 +2305,11 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
                 return status;
             }
 
-            for (iterator = (CSC_SIZE_T)0; iterator < pThis->elementCount - insertIndex; ++iterator)
+            for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount - insertIndex; ++iterator)
             {
-                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * ((pThis->elementCount + numOfElements) - iterator - (CSC_SIZE_T)1)), csc_bit_IContainer);
-                pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * (pThis->elementCount - iterator - (CSC_SIZE_T)1)), csc_bit_IContainer);
-                status = pThis->pNestedContainerVTable->pMove(pIteratorIContainer, pIteratorIContainerSrc);
+                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * ((snapshot.elementCount + numOfElements) - iterator - (CSC_SIZE_T)1)), csc_bit_IContainer);
+                pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (snapshot.elementCount - iterator - (CSC_SIZE_T)1)), csc_bit_IContainer);
+                status = snapshot.pNestedContainerVTable->pMove(pIteratorIContainer, pIteratorIContainerSrc);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -2079,11 +2320,11 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
 
             if (status != CSC_STATUS_SUCCESS)
             {
-                while (iterator >= (CSC_SIZE_T)0 && iterator < pThis->elementCount - insertIndex)
+                while (iterator >= (CSC_SIZE_T)0 && iterator < snapshot.elementCount - insertIndex)
                 {
-                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * (pThis->elementCount - iterator - (CSC_SIZE_T)1)), csc_bit_IContainer);
-                    pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * ((pThis->elementCount + numOfElements) - iterator - (CSC_SIZE_T)1)), csc_bit_IContainer);
-                    pThis->pNestedContainerVTable->pMove(pIteratorIContainer, pIteratorIContainerSrc);
+                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * ((snapshot.elementCount) - iterator - (CSC_SIZE_T)1)), csc_bit_IContainer);
+                    pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * ((snapshot.elementCount + numOfElements) - iterator - (CSC_SIZE_T)1)), csc_bit_IContainer);
+                    snapshot.pNestedContainerVTable->pMove(pIteratorIContainer, pIteratorIContainerSrc);
 
                     if (!iterator)
                     {
@@ -2093,10 +2334,10 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
                     --iterator;
                 }
 
-                for (iterator = pThis->elementCount; iterator < pThis->elementCount + numOfElements; ++iterator)
+                for (iterator = snapshot.elementCount; iterator < snapshot.elementCount + numOfElements; ++iterator)
                 {
-                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                    pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                    snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
                 }
 
                 return status;
@@ -2104,10 +2345,10 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
 
             for (iterator = (CSC_SIZE_T)0; iterator < numOfElements; ++iterator)
             {
-                pElementIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pElements + pThis->elementSize * iterator), csc_bit_IContainer);
-                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * (insertIndex + iterator)), csc_bit_IContainer);
+                pElementIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pElements + snapshot.elementSize * iterator), csc_bit_IContainer);
+                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (insertIndex + iterator)), csc_bit_IContainer);
 
-                status = pThis->pNestedContainerVTable->pCopy(pIteratorIContainer, pElementIContainer);
+                status = snapshot.pNestedContainerVTable->pCopy(pIteratorIContainer, pElementIContainer);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -2117,17 +2358,17 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
 
             if (status != CSC_STATUS_SUCCESS)
             {
-                for (iterator = (CSC_SIZE_T)0; iterator < numOfElements; ++iterator)
+                for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount - insertIndex; ++iterator)
                 {
-                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * (insertIndex + iterator)), csc_bit_IContainer);
-                    pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * (insertIndex + numOfElements + iterator)), csc_bit_IContainer);
-                    pThis->pNestedContainerVTable->pMove(pIteratorIContainer, pIteratorIContainerSrc);
+                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (insertIndex + iterator)), csc_bit_IContainer);
+                    pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (insertIndex + numOfElements + iterator)), csc_bit_IContainer);
+                    snapshot.pNestedContainerVTable->pMove(pIteratorIContainer, pIteratorIContainerSrc);
                 }
 
-                for (iterator = pThis->elementCount; iterator < pThis->elementCount + numOfElements; ++iterator)
+                for (iterator = snapshot.elementCount; iterator < snapshot.elementCount + numOfElements; ++iterator)
                 {
-                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                    pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                    snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
                 }
 
                 return status;
@@ -2135,25 +2376,25 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
         }
         else
         {
-            if (insertIndex < pThis->elementCount)
+            if (insertIndex < snapshot.elementCount)
             {
-                status = CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + pThis->elementSize * (insertIndex + numOfElements)), (CSC_PCVOID)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * insertIndex), pThis->elementSize * (pThis->elementCount - insertIndex));
+                status = CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (insertIndex + numOfElements)), (CSC_PCVOID)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * insertIndex), snapshot.elementSize * (snapshot.elementCount - insertIndex));
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
                     return status;
                 }
 
-                status = (pElements) ? CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + pThis->elementSize * insertIndex), pElements, pThis->elementSize * numOfElements) : CSC_MemoryUtilsSetZeroMemory((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + pThis->elementSize * insertIndex), pThis->elementSize * numOfElements);
+                status = (pElements) ? CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * insertIndex), pElements, snapshot.elementSize * numOfElements) : CSC_MemoryUtilsSetZeroMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * insertIndex), snapshot.elementSize * numOfElements);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
-                    CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + pThis->elementSize * insertIndex), (CSC_PCVOID)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * (insertIndex + numOfElements)), pThis->elementSize* (pThis->elementCount - insertIndex));
+                    CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * insertIndex), (CSC_PCVOID)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (insertIndex + numOfElements)), snapshot.elementSize* (snapshot.elementCount - insertIndex));
                 }
             }
             else
             {
-                status = (pElements) ? CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + pThis->elementSize * insertIndex), pElements, pThis->elementSize * numOfElements) : CSC_MemoryUtilsSetZeroMemory((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + pThis->elementSize * insertIndex), pThis->elementSize * numOfElements);
+                status = (pElements) ? CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * insertIndex), pElements, snapshot.elementSize * numOfElements) : CSC_MemoryUtilsSetZeroMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * insertIndex), snapshot.elementSize * numOfElements);
             }
         }
 
@@ -2161,35 +2402,37 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
         {
             pThis->elementCount += numOfElements;
 
-            if (pThis->pIIterator)
+            if (snapshot.pIIterator)
             {
-                CSC_IIteratorOnInsertion(pThis->pIIterator, insertIndex, numOfElements, pThis->elementCount);
+                CSC_IIteratorOnInsertion(snapshot.pIIterator, insertIndex, numOfElements, pThis->elementCount);
             }
         }
 
         return status;
     }
 
-    if (!CSC_IAllocatorIsUsable(pThis->pIAllocator))
+    if (!CSC_IAllocatorIsUsable(snapshot.pIAllocator))
     {
         return CSC_STATUS_GENERAL_FAILURE;
     }
 
-    pNewData = CSC_IAllocatorAlloc(pThis->pIAllocator, allocationSize);
+    pNewData = CSC_IAllocatorAlloc(snapshot.pIAllocator, allocationSize);
 
     if (!pNewData)
     {
         return CSC_STATUS_MEMORY_NOT_ALLOCATED;
     }
 
-    if (pThis->pData)
+    if (snapshot.pData)
     {
-        if (pThis->pNestedContainerVTable)
+        if (snapshot.pNestedContainerVTable)
         {
+            CSC_MemoryUtilsSetZeroMemory(pNewData, snapshot.elementSize * (snapshot.elementCount + numOfElements));
+
             for (iterator = (CSC_SIZE_T)0; iterator < insertIndex; ++iterator)
             {
-                pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                status = pThis->pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), pThis->pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), pThis->pIAllocator);
+                pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                status = snapshot.pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), snapshot.pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), snapshot.pIAllocator);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -2197,8 +2440,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
                     break;
                 }
 
-                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                status = pThis->pNestedContainerVTable->pCopy(pIteratorIContainer, (CONST CSC_IContainer*)pIteratorIContainerSrc);
+                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                status = snapshot.pNestedContainerVTable->pCopy(pIteratorIContainer, (CONST CSC_IContainer*)pIteratorIContainerSrc);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -2210,8 +2453,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
             {
                 while (iterator >= (CSC_SIZE_T)0 && iterator < insertIndex)
                 {
-                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface * CONST)((CONST CSC_BYTE * CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                    pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface * CONST)((CONST CSC_BYTE * CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                    snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
 
                     if (!iterator)
                     {
@@ -2221,14 +2464,14 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
                     --iterator;
                 }
 
-                CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                 return status;
             }
 
             for (iterator = (CSC_SIZE_T)0; iterator < numOfElements; ++iterator)
             {
-                pElementIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pElements + pThis->elementSize * iterator), csc_bit_IContainer);
-                status = pThis->pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * (insertIndex + iterator)), pThis->pNestedContainerVTable->pGetElementSize(pElementIContainer), pThis->pIAllocator);
+                pElementIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pElements + snapshot.elementSize * iterator), csc_bit_IContainer);
+                status = snapshot.pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * (insertIndex + iterator)), snapshot.pNestedContainerVTable->pGetElementSize(pElementIContainer), snapshot.pIAllocator);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -2243,8 +2486,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
                     break;
                 }
 
-                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * (insertIndex + iterator)), csc_bit_IContainer);
-                status = pThis->pNestedContainerVTable->pCopy(pIteratorIContainer, pElementIContainer);
+                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * (insertIndex + iterator)), csc_bit_IContainer);
+                status = snapshot.pNestedContainerVTable->pCopy(pIteratorIContainer, pElementIContainer);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -2265,8 +2508,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
                 
                 while (iterator >= (CSC_SIZE_T)0 && iterator < insertIndex + numOfElements)
                 {
-                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                    pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                    snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
 
                     if (!iterator)
                     {
@@ -2276,16 +2519,16 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
                     --iterator;
                 }
 
-                CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                 return status;
             }
 
-            if (insertIndex < pThis->elementCount)
+            if (insertIndex < snapshot.elementCount)
             {
-                for (iterator = insertIndex; iterator < pThis->elementCount; ++iterator)
+                for (iterator = insertIndex; iterator < snapshot.elementCount; ++iterator)
                 {
-                    pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                    status = pThis->pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * (iterator + numOfElements)), pThis->pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), pThis->pIAllocator);
+                    pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                    status = snapshot.pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * (iterator + numOfElements)), snapshot.pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), snapshot.pIAllocator);
 
                     if (status != CSC_STATUS_SUCCESS)
                     {
@@ -2300,8 +2543,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
                         break;
                     }
 
-                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * (iterator + numOfElements)), csc_bit_IContainer);
-                    status = pThis->pNestedContainerVTable->pCopy(pIteratorIContainer, (CONST CSC_IContainer*)pIteratorIContainerSrc);
+                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * (iterator + numOfElements)), csc_bit_IContainer);
+                    status = snapshot.pNestedContainerVTable->pCopy(pIteratorIContainer, (CONST CSC_IContainer*)pIteratorIContainerSrc);
 
                     if (status != CSC_STATUS_SUCCESS)
                     {
@@ -2320,10 +2563,10 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
                         iterator += numOfElements;
                     }
 
-                    while (iterator >= (CSC_SIZE_T)0 && iterator < pThis->elementCount + numOfElements)
+                    while (iterator >= (CSC_SIZE_T)0 && iterator < snapshot.elementCount + numOfElements)
                     {
-                        pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                        pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                        pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                        snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
 
                         if (!iterator)
                         {
@@ -2333,58 +2576,66 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
                         --iterator;
                     }
 
-                    CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                    CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                     return status;
                 }
+            }
+
+            for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount; ++iterator)
+            {
+                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
             }
         }
         else
         {
-            status = CSC_MemoryUtilsCopyMemory(pNewData, (CSC_PCVOID)pThis->pData, pThis->elementSize * insertIndex);
+            status = CSC_MemoryUtilsCopyMemory(pNewData, (CSC_PCVOID)snapshot.pData, snapshot.elementSize * insertIndex);
 
             if (status != CSC_STATUS_SUCCESS)
             {
-                CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                 return status;
             }
 
-            if (insertIndex < pThis->elementCount)
+            if (insertIndex < snapshot.elementCount)
             {
-                status = CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * (insertIndex + numOfElements)), (CSC_PCVOID)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * insertIndex), pThis->elementSize * (pThis->elementCount - insertIndex));
+                status = CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * (insertIndex + numOfElements)), (CSC_PCVOID)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * insertIndex), snapshot.elementSize * (snapshot.elementCount - insertIndex));
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
-                    CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                    CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                     return status;
                 }
             }
 
             if (pElements)
             {
-                status = CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * insertIndex), pElements, pThis->elementSize * numOfElements);
+                status = CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * insertIndex), pElements, snapshot.elementSize * numOfElements);
             }
             else
             {
-                status = CSC_MemoryUtilsSetZeroMemory((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * insertIndex), pThis->elementSize * numOfElements);
+                status = CSC_MemoryUtilsSetZeroMemory((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * insertIndex), snapshot.elementSize * numOfElements);
+            }
+
+            if (status != CSC_STATUS_SUCCESS)
+            {
+                CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
+                return status;
             }
         }
 
-        if (status != CSC_STATUS_SUCCESS)
-        {
-            CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
-            return status;
-        }
-
-        CSC_IAllocatorFree(pThis->pIAllocator, pThis->pData, pThis->reservedSpace);
+        CSC_IAllocatorFree(snapshot.pIAllocator, snapshot.pData, snapshot.reservedSpace);
     }
     else
     {
-        if (pThis->pNestedContainerVTable)
+        if (snapshot.pNestedContainerVTable)
         {
+            CSC_MemoryUtilsSetZeroMemory(pNewData, snapshot.elementSize * numOfElements);
+
             for (iterator = (CSC_SIZE_T)0; iterator < numOfElements; ++iterator)
             {
-                pElementIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pElements + pThis->elementSize * iterator), csc_bit_IContainer);
-                status = pThis->pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), pThis->pNestedContainerVTable->pGetElementSize(pElementIContainer), pThis->pIAllocator);
+                pElementIContainer = (CONST CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pElements + snapshot.elementSize * iterator), csc_bit_IContainer);
+                status = snapshot.pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), snapshot.pNestedContainerVTable->pGetElementSize(pElementIContainer), snapshot.pIAllocator);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -2392,8 +2643,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
                     break;
                 }
 
-                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                status = pThis->pNestedContainerVTable->pCopy(pIteratorIContainer, pElementIContainer);
+                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                status = snapshot.pNestedContainerVTable->pCopy(pIteratorIContainer, pElementIContainer);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -2405,8 +2656,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
             {
                 while (iterator >= (CSC_SIZE_T)0 && iterator < numOfElements)
                 {
-                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                    pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                    snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
 
                     if (!iterator)
                     {
@@ -2416,7 +2667,7 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
                     --iterator;
                 }
 
-                CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                 return status;
             }
         }
@@ -2424,16 +2675,16 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
         {
             if (pElements)
             {
-                status = CSC_MemoryUtilsCopyMemory(pNewData, pElements, pThis->elementSize * numOfElements);
+                status = CSC_MemoryUtilsCopyMemory(pNewData, pElements, snapshot.elementSize * numOfElements);
             }
             else
             {
-                status = CSC_MemoryUtilsSetZeroMemory(pNewData, pThis->elementSize * numOfElements);
+                status = CSC_MemoryUtilsSetZeroMemory(pNewData, snapshot.elementSize * numOfElements);
             }
 
             if (status != CSC_STATUS_SUCCESS)
             {
-                CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                 return status;
             }
         }
@@ -2443,9 +2694,9 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayInsertRangeImpl(_Inout_ CSC_DynamicA
     pThis->reservedSpace = allocationSize;
     pThis->elementCount += numOfElements;
 
-    if (pThis->pIIterator)
+    if (snapshot.pIIterator)
     {
-        CSC_IIteratorOnInsertion(pThis->pIIterator, insertIndex, numOfElements, pThis->elementCount);
+        CSC_IIteratorOnInsertion(snapshot.pIIterator, insertIndex, numOfElements, pThis->elementCount);
     }
 
     return CSC_STATUS_SUCCESS;
@@ -2503,12 +2754,13 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveImpl(_Inout_ CSC_DynamicArray*
             return (shrink) ? CSC_DynamicArrayShrinkToFit(pThis) : CSC_STATUS_SUCCESS;
         }
 
-        if (removeIndex + numOfElements == pThis->elementCount && !shrink)
+        if (removeIndex + numOfElements == pThis->elementCount)
         {
             return CSC_DynamicArrayRemoveRangeImpl(pThis, removeIndex, numOfElements, shrink);
         }
 
-        status = CSC_DynamicArrayInitializeWithCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)FALSE);
+        CSC_DynamicArrayZeroMemory(&arrayBuffer);
+        status = CSC_DynamicArrayInitializeCopyImpl(&arrayBuffer, pThis, (CSC_BOOLEAN)FALSE);
 
         if (status != CSC_STATUS_SUCCESS)
         {
@@ -2553,6 +2805,7 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveImpl(_Inout_ CSC_DynamicArray*
 static CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveRangeImpl(_Inout_ CSC_DynamicArray* CONST pThis, _In_ CONST CSC_SIZE_T removeIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_BOOLEAN shrink)
 {
     CSC_PVOID pNewData;
+    CSC_DynamicArray snapshot;
     CSC_SIZE_T allocationSize, iterator;
     CSC_IContainer* pIteratorIContainer;
     CSC_IContainer* pIteratorIContainerSrc;
@@ -2563,7 +2816,9 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveRangeImpl(_Inout_ CSC_DynamicA
         return status;
     }
 
-    if (removeIndex >= pThis->elementCount || numOfElements > pThis->elementCount - removeIndex)
+    snapshot = *pThis;
+
+    if (removeIndex >= snapshot.elementCount || numOfElements > snapshot.elementCount - removeIndex)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
@@ -2573,23 +2828,54 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveRangeImpl(_Inout_ CSC_DynamicA
         return (shrink) ? CSC_DynamicArrayShrinkToFit(pThis) : CSC_STATUS_SUCCESS;
     }
 
-    if (numOfElements == pThis->elementCount)
+    if (numOfElements == snapshot.elementCount)
     {
-        return CSC_DynamicArrayErase(pThis);
+        if (shrink)
+        {
+            if (!CSC_IAllocatorIsUsable(snapshot.pIAllocator))
+            {
+                return CSC_STATUS_GENERAL_FAILURE;
+            }
+
+            return CSC_DynamicArrayErase(pThis);
+        }
+        else
+        {
+            return CSC_DynamicArrayClear(pThis);
+        }
     }
 
-    if (!shrink)
-    {
-        if (pThis->pNestedContainerVTable)
-        {
-            if (removeIndex + numOfElements < pThis->elementCount)
-            {
-                for (iterator = (CSC_SIZE_T)0; iterator < pThis->elementCount - (removeIndex + numOfElements); ++iterator)
-                {
-                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * (removeIndex + iterator)), csc_bit_IContainer);
-                    pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * (removeIndex + numOfElements + iterator)), csc_bit_IContainer);
+    allocationSize = CSC_DYNAMIC_ARRAY_CALCULATION_ERROR;
 
-                    status = pThis->pNestedContainerVTable->pMove(pIteratorIContainer, pIteratorIContainerSrc);
+    if (shrink)
+    {
+        if (numOfElements == (CSC_SIZE_T)1)
+        {
+            allocationSize = CSC_DynamicArrayCalculatePopSize(pThis);
+        }
+        else
+        {
+            allocationSize = CSC_DynamicArrayCalculateRequestResize(pThis, snapshot.elementCount - numOfElements, (CSC_BOOLEAN)FALSE, shrink);
+        }
+
+        if (allocationSize == CSC_DYNAMIC_ARRAY_CALCULATION_ERROR)
+        {
+            return CSC_STATUS_INVALID_PARAMETER;
+        }
+    }
+
+    if (!shrink || allocationSize == snapshot.reservedSpace)
+    {
+        if (snapshot.pNestedContainerVTable)
+        {
+            if (removeIndex + numOfElements < snapshot.elementCount)
+            {
+                for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount - (removeIndex + numOfElements); ++iterator)
+                {
+                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (removeIndex + iterator)), csc_bit_IContainer);
+                    pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (removeIndex + numOfElements + iterator)), csc_bit_IContainer);
+
+                    status = snapshot.pNestedContainerVTable->pMove(pIteratorIContainer, pIteratorIContainerSrc);
 
                     if (status != CSC_STATUS_SUCCESS)
                     {
@@ -2598,17 +2884,17 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveRangeImpl(_Inout_ CSC_DynamicA
                 }
             }
 
-            for (iterator = pThis->elementCount - numOfElements; iterator < pThis->elementCount; ++iterator)
+            for (iterator = snapshot.elementCount - numOfElements; iterator < snapshot.elementCount; ++iterator)
             {
-                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
             }
         }
         else
         {
-            if (removeIndex + numOfElements < pThis->elementCount)
+            if (removeIndex + numOfElements < snapshot.elementCount)
             {
-                status = CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)pThis->pData + pThis->elementSize * removeIndex), (CSC_PCVOID)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * (removeIndex + numOfElements)), pThis->elementSize * (pThis->elementCount - (removeIndex + numOfElements)));
+                status = CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * removeIndex), (CSC_PCVOID)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (removeIndex + numOfElements)), snapshot.elementSize * (snapshot.elementCount - (removeIndex + numOfElements)));
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -2619,48 +2905,36 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveRangeImpl(_Inout_ CSC_DynamicA
 
         pThis->elementCount -= numOfElements;
 
-        if (pThis->pIIterator)
+        if (snapshot.pIIterator)
         {
-            CSC_IIteratorOnRemoval(pThis->pIIterator, removeIndex, numOfElements, pThis->elementCount);
+            CSC_IIteratorOnRemoval(snapshot.pIIterator, removeIndex, numOfElements, pThis->elementCount);
         }
 
         return CSC_STATUS_SUCCESS;
     }
 
-    if (!CSC_IAllocatorIsUsable(pThis->pIAllocator))
+    if (!CSC_IAllocatorIsUsable(snapshot.pIAllocator))
     {
         return CSC_STATUS_GENERAL_FAILURE;
     }
 
-    if (numOfElements == (CSC_SIZE_T)1)
-    {
-        allocationSize = CSC_DynamicArrayCalculatePopSize(pThis);
-    }
-    else
-    {
-        allocationSize = CSC_DynamicArrayCalculateRequestResize(pThis, pThis->elementCount - numOfElements, (CSC_BOOLEAN)FALSE);
-    }
-
-    if (allocationSize == CSC_DYNAMIC_ARRAY_CALCULATION_ERROR)
-    {
-        return CSC_STATUS_INVALID_PARAMETER;
-    }
-
-    pNewData = CSC_IAllocatorAlloc(pThis->pIAllocator, allocationSize);
+    pNewData = CSC_IAllocatorAlloc(snapshot.pIAllocator, allocationSize);
 
     if (!pNewData)
     {
         return CSC_STATUS_MEMORY_NOT_ALLOCATED;
     }
 
-    if (pThis->pNestedContainerVTable)
+    if (snapshot.pNestedContainerVTable)
     {
+        CSC_MemoryUtilsSetZeroMemory(pNewData, snapshot.elementSize * (snapshot.elementCount - numOfElements));
+
         if (removeIndex)
         {
             for (iterator = (CSC_SIZE_T)0; iterator < removeIndex; ++iterator)
             {
-                pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-                status = pThis->pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), pThis->pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), pThis->pIAllocator);
+                pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                status = snapshot.pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), snapshot.pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), snapshot.pIAllocator);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -2668,8 +2942,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveRangeImpl(_Inout_ CSC_DynamicA
                     break;
                 }
 
-                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                status = pThis->pNestedContainerVTable->pCopy(pIteratorIContainer, (CONST CSC_IContainer*)pIteratorIContainerSrc);
+                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                status = snapshot.pNestedContainerVTable->pCopy(pIteratorIContainer, (CONST CSC_IContainer*)pIteratorIContainerSrc);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -2681,8 +2955,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveRangeImpl(_Inout_ CSC_DynamicA
             {
                 while (iterator >= (CSC_SIZE_T)0 && iterator < removeIndex)
                 {
-                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                    pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                    snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
 
                     if (!iterator)
                     {
@@ -2692,17 +2966,17 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveRangeImpl(_Inout_ CSC_DynamicA
                     --iterator;
                 }
 
-                CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                 return status;
             }
         }
 
-        if (removeIndex + numOfElements < pThis->elementCount)
+        if (removeIndex + numOfElements < snapshot.elementCount)
         {
-            for (iterator = (CSC_SIZE_T)0; iterator < pThis->elementCount - (removeIndex + numOfElements); ++iterator)
+            for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount - (removeIndex + numOfElements); ++iterator)
             {
-                pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * (removeIndex + numOfElements + iterator)), csc_bit_IContainer);
-                status = pThis->pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * (removeIndex + iterator)), pThis->pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), pThis->pIAllocator);
+                pIteratorIContainerSrc = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (removeIndex + numOfElements + iterator)), csc_bit_IContainer);
+                status = snapshot.pNestedContainerVTable->pInitialize((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * (removeIndex + iterator)), snapshot.pNestedContainerVTable->pGetElementSize(pIteratorIContainerSrc), snapshot.pIAllocator);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -2717,8 +2991,8 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveRangeImpl(_Inout_ CSC_DynamicA
                     break;
                 }
 
-                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * (removeIndex + iterator)), csc_bit_IContainer);
-                status = pThis->pNestedContainerVTable->pCopy(pIteratorIContainer, (CONST CSC_IContainer*)pIteratorIContainerSrc);
+                pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * (removeIndex + iterator)), csc_bit_IContainer);
+                status = snapshot.pNestedContainerVTable->pCopy(pIteratorIContainer, (CONST CSC_IContainer*)pIteratorIContainerSrc);
 
                 if (status != CSC_STATUS_SUCCESS)
                 {
@@ -2737,10 +3011,10 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveRangeImpl(_Inout_ CSC_DynamicA
                     iterator += removeIndex;
                 }
 
-                while (iterator >= (CSC_SIZE_T)0 && iterator < removeIndex)
+                while (iterator >= (CSC_SIZE_T)0 && iterator < snapshot.elementCount - numOfElements)
                 {
-                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + pThis->elementSize * iterator), csc_bit_IContainer);
-                    pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+                    pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pNewData + snapshot.elementSize * iterator), csc_bit_IContainer);
+                    snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
 
                     if (!iterator)
                     {
@@ -2750,51 +3024,51 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveRangeImpl(_Inout_ CSC_DynamicA
                     --iterator;
                 }
 
-                CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                 return status;
             }
         }
 
-        for (iterator = (CSC_SIZE_T)0; iterator < pThis->elementCount; ++iterator)
+        for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount; ++iterator)
         {
-            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * iterator), csc_bit_IContainer);
-            pThis->pNestedContainerVTable->pDestroy(pIteratorIContainer);
+            pIteratorIContainer = (CSC_IContainer*)CSC_IBaseInterfaceGetInterface((CONST CSC_IBaseInterface* CONST)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), csc_bit_IContainer);
+            snapshot.pNestedContainerVTable->pDestroy(pIteratorIContainer);
         }
     }
     else
     {
         if (removeIndex)
         {
-            status = CSC_MemoryUtilsCopyMemory(pNewData, (CSC_PCVOID)pThis->pData, pThis->elementSize * removeIndex);
+            status = CSC_MemoryUtilsCopyMemory(pNewData, (CSC_PCVOID)snapshot.pData, snapshot.elementSize * removeIndex);
 
             if (status != CSC_STATUS_SUCCESS)
             {
-                CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                 return status;
             }
         }
 
-        if (removeIndex + numOfElements < pThis->elementCount)
+        if (removeIndex + numOfElements < snapshot.elementCount)
         {
-            status = CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)pNewData + pThis->elementSize * removeIndex), (CSC_PCVOID)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * (removeIndex + numOfElements)), pThis->elementSize * (pThis->elementCount - (removeIndex + numOfElements)));
+            status = CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)pNewData + snapshot.elementSize * removeIndex), (CSC_PCVOID)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (removeIndex + numOfElements)), snapshot.elementSize * (snapshot.elementCount - (removeIndex + numOfElements)));
 
             if (status != CSC_STATUS_SUCCESS)
             {
-                CSC_IAllocatorFree(pThis->pIAllocator, pNewData, allocationSize);
+                CSC_IAllocatorFree(snapshot.pIAllocator, pNewData, allocationSize);
                 return status;
             }
         }
     }
 
-    CSC_IAllocatorFree(pThis->pIAllocator, pThis->pData, pThis->reservedSpace);
+    CSC_IAllocatorFree(snapshot.pIAllocator, snapshot.pData, snapshot.reservedSpace);
 
     pThis->pData = pNewData;
     pThis->reservedSpace = allocationSize;
     pThis->elementCount -= numOfElements;
 
-    if (pThis->pIIterator)
+    if (snapshot.pIIterator)
     {
-        CSC_IIteratorOnRemoval(pThis->pIIterator, removeIndex, numOfElements, pThis->elementCount);
+        CSC_IIteratorOnRemoval(snapshot.pIIterator, removeIndex, numOfElements, pThis->elementCount);
     }
 
     return CSC_STATUS_SUCCESS;
@@ -2803,9 +3077,11 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayRemoveRangeImpl(_Inout_ CSC_DynamicA
 
 CSC_STATUS CSCMETHOD CSC_DynamicArrayReverse(_Inout_ CSC_DynamicArray* CONST pThis)
 {
-    CSC_PVOID pOldData;
-    CSC_SIZE_T iterator, oldReserve;
+    CSC_PVOID pBuffer;
+    CSC_SIZE_T iterator;
+    CSC_DynamicArray snapshot;
     CSC_DynamicArray arrayBuffer;
+    CSC_BYTE buffer[(CSC_SIZE_T)0x100];
     CSC_STATUS status = CSC_DynamicArrayIsValid(pThis);
 
     if (status != CSC_STATUS_SUCCESS)
@@ -2813,51 +3089,89 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayReverse(_Inout_ CSC_DynamicArray* CONST pTh
         return status;
     }
 
-    if (pThis->elementCount <= (CSC_SIZE_T)1)
+    snapshot = *pThis;
+
+    if (snapshot.elementCount <= (CSC_SIZE_T)1)
     {
         return CSC_STATUS_SUCCESS;
     }
 
-    status = CSC_DynamicArrayInitialize(&arrayBuffer, pThis->elementSize, pThis->pIAllocator, pThis->pNestedContainerVTable);
-
-    if (status != CSC_STATUS_SUCCESS)
+    if (snapshot.pNestedContainerVTable)
     {
-        return status;
-    }
+        CSC_DynamicArrayZeroMemory(&arrayBuffer);
+        status = CSC_DynamicArrayInitialize(&arrayBuffer, snapshot.elementSize, snapshot.pIAllocator, snapshot.pNestedContainerVTable);
 
-    status = CSC_DynamicArrayResizeImpl(&arrayBuffer, pThis->elementCount, (CSC_PCVOID)NULL, (CSC_BOOLEAN)TRUE, (CSC_BOOLEAN)TRUE);
+        if (status != CSC_STATUS_SUCCESS)
+        {
+            return status;
+        }
 
-    if (status != CSC_STATUS_SUCCESS)
-    {
-        CSC_DynamicArrayDestroy(&arrayBuffer);
-        return status;
-    }
-
-    for (iterator = (CSC_SIZE_T)0; iterator < pThis->elementCount; ++iterator)
-    {
-        status = CSC_DynamicArrayInsertRangeImpl(&arrayBuffer, arrayBuffer.elementCount, (CSC_SIZE_T)1, (CSC_PCVOID)((CONST CSC_BYTE* CONST)pThis->pData + pThis->elementSize * (pThis->elementCount - iterator - (CSC_SIZE_T)1)), (CSC_BOOLEAN)FALSE);
+        status = CSC_DynamicArrayResizeImpl(&arrayBuffer, snapshot.elementCount, (CSC_PCVOID)NULL, (CSC_BOOLEAN)TRUE, (CSC_BOOLEAN)FALSE);
 
         if (status != CSC_STATUS_SUCCESS)
         {
             CSC_DynamicArrayDestroy(&arrayBuffer);
             return status;
         }
+
+        for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount; ++iterator)
+        {
+            status = CSC_DynamicArrayInsertRangeImpl(&arrayBuffer, arrayBuffer.elementCount, (CSC_SIZE_T)1, (CSC_PCVOID)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (snapshot.elementCount - iterator - (CSC_SIZE_T)1)), (CSC_BOOLEAN)FALSE);
+
+            if (status != CSC_STATUS_SUCCESS)
+            {
+                CSC_DynamicArrayDestroy(&arrayBuffer);
+                return status;
+            }
+        }
+
+        pThis->reservedSpace = arrayBuffer.reservedSpace;
+        pThis->pData = arrayBuffer.pData;
+
+        arrayBuffer.reservedSpace = snapshot.reservedSpace;
+        arrayBuffer.pData = snapshot.pData;
+
+        CSC_DynamicArrayDestroy(&arrayBuffer);
+    }
+    else
+    {
+        if (snapshot.elementSize > (CSC_SIZE_T)sizeof(buffer))
+        {
+            if (!CSC_IAllocatorIsUsable(snapshot.pIAllocator))
+            {
+                return CSC_STATUS_GENERAL_FAILURE;
+            }
+
+            pBuffer = CSC_IAllocatorAlloc(snapshot.pIAllocator, snapshot.elementSize);
+
+            if (!pBuffer)
+            {
+                return CSC_STATUS_MEMORY_NOT_ALLOCATED;
+            }
+
+            for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount >> (CSC_SIZE_T)1; ++iterator)
+            {
+                CSC_MemoryUtilsCopyMemory(pBuffer, (CSC_PCVOID)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), snapshot.elementSize);
+                CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), (CSC_PCVOID)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (snapshot.elementCount - iterator - (CSC_SIZE_T)1)), snapshot.elementSize);
+                CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (snapshot.elementCount - iterator - (CSC_SIZE_T)1)), (CSC_PCVOID)pBuffer, snapshot.elementSize);
+            }
+
+            CSC_IAllocatorFree(snapshot.pIAllocator, pBuffer, snapshot.elementSize);
+        }
+        else
+        {
+            for (iterator = (CSC_SIZE_T)0; iterator < snapshot.elementCount >> (CSC_SIZE_T)1; ++iterator)
+            {
+                CSC_MemoryUtilsCopyMemory((CSC_PVOID)buffer, (CSC_PCVOID)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), snapshot.elementSize);
+                CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * iterator), (CSC_PCVOID)((CONST CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (snapshot.elementCount - iterator - (CSC_SIZE_T)1)), snapshot.elementSize);
+                CSC_MemoryUtilsCopyMemory((CSC_PVOID)((CSC_BYTE* CONST)snapshot.pData + snapshot.elementSize * (snapshot.elementCount - iterator - (CSC_SIZE_T)1)), (CSC_PCVOID)buffer, snapshot.elementSize);
+            }
+        }
     }
 
-    oldReserve = pThis->reservedSpace;
-    pOldData = pThis->pData;
-
-    pThis->reservedSpace = arrayBuffer.reservedSpace;
-    pThis->pData = arrayBuffer.pData;
-
-    arrayBuffer.reservedSpace = oldReserve;
-    arrayBuffer.pData = pOldData;
-
-    CSC_DynamicArrayDestroy(&arrayBuffer);
-
-    if (pThis->pIIterator)
+    if (snapshot.pIIterator)
     {
-        CSC_IIteratorInvalidateIteration(pThis->pIIterator);
+        CSC_IIteratorInvalidateIteration(snapshot.pIIterator);
     }
 
     return CSC_STATUS_SUCCESS;
@@ -2873,7 +3187,7 @@ CSC_PVOID CSCMETHOD CSC_DynamicArrayBack(_In_ CONST CSC_DynamicArray* CONST pThi
 {
     if (!pThis || !pThis->elementCount)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -2885,7 +3199,7 @@ CSC_PVOID CSCMETHOD CSC_DynamicArrayData(_In_ CONST CSC_DynamicArray* CONST pThi
 {
     if (CSC_DynamicArrayIsValid(pThis) != CSC_STATUS_SUCCESS)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -2908,7 +3222,7 @@ CSC_STATUS CSCMETHOD CSC_DynamicArrayIsEmpty(_In_ CONST CSC_DynamicArray* CONST 
 
 CSC_STATUS CSCMETHOD CSC_DynamicArrayIsValid(_In_ CONST CSC_DynamicArray* CONST pThis)
 {
-    return (!pThis || !pThis->elementSize || pThis->baseInterface.pIBaseInterfaceVirtualTable != &g_dynamicArrayVirtualTable.baseInterfaceVTable || pThis->containerInterface.pIContainerVirtualTable != &g_dynamicArrayVirtualTable.containerInterfaceVTable || pThis->iterableInterface.pIIterableVirtualTable != &g_dynamicArrayVirtualTable.iterableInterfaceVTable || !pThis->pIAllocator || (pThis->pData && !pThis->reservedSpace) || (pThis->reservedSpace && !pThis->pData) ||(pThis->elementCount * pThis->elementSize) > pThis->reservedSpace || pThis->elementCount > CSC_DYNAMIC_ARRAY_MAXIMUM_SPACE / pThis->elementSize || pThis->elementSize > CSC_DYNAMIC_ARRAY_MAXIMUM_SPACE) ? CSC_STATUS_INVALID_PARAMETER : CSC_STATUS_SUCCESS;
+    return (!pThis || !pThis->elementSize || pThis->elementSize > CSC_DYNAMIC_ARRAY_MAXIMUM_SPACE || pThis->baseInterface.pIBaseInterfaceVirtualTable != &g_dynamicArrayVirtualTable.baseInterfaceVTable || pThis->containerInterface.pIContainerVirtualTable != &g_dynamicArrayVirtualTable.containerInterfaceVTable || pThis->iterableInterface.pIIterableVirtualTable != &g_dynamicArrayVirtualTable.iterableInterfaceVTable || !pThis->pIAllocator || (pThis->pData && !pThis->reservedSpace) || (pThis->reservedSpace && !pThis->pData) || pThis->elementCount > CSC_DYNAMIC_ARRAY_MAXIMUM_SPACE / pThis->elementSize || (pThis->elementCount * pThis->elementSize) > pThis->reservedSpace) ? CSC_STATUS_INVALID_PARAMETER : CSC_STATUS_SUCCESS;
 }
 
 
@@ -2962,7 +3276,7 @@ static CSC_PCVOID CSCMETHOD CSC_DynamicArrayIBaseInterfaceGetInterface(_In_ CONS
 {
     CONST CSC_DynamicArray* CONST pDynamicArray = (CONST CSC_DynamicArray* CONST)pThis;
 
-    if (!pDynamicArray || CSC_DynamicArrayIsValid(pDynamicArray) != CSC_STATUS_SUCCESS)
+    if (CSC_DynamicArrayIsValid(pDynamicArray) != CSC_STATUS_SUCCESS)
     {
         return (CSC_PCVOID)NULL;
     }
@@ -2997,11 +3311,11 @@ static CSC_DynamicArray* CSCMETHOD CSC_DynamicArrayIContainerGetObjectPointer(_I
     }
     else
     {
-        return (CSC_DynamicArray*)((CONST CSC_BYTE* CONST)pThis - (CSC_SIZE_T)offsetof(CSC_DynamicArray, containerInterface));
+        return (CSC_DynamicArray*)((CONST CSC_BYTE* CONST)pThis - CSC_OFFSETOF(CSC_DynamicArray, containerInterface));
     }
 }
 
-static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pMemoryBaseAddress, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator)
+static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerInitialize(_Inout_ CONST CSC_PVOID pMemoryBaseAddress, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_IAllocator* CONST pIAllocator)
 {
     if (!pMemoryBaseAddress || !elementSize || !pIAllocator)
     {
@@ -3041,33 +3355,33 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerDestroy(_Inout_ CSC_IConta
     }
 }
 
-static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerCopy(_Inout_ CSC_IContainer* CONST pThis, _In_ CONST CSC_IContainer* CONST pOther)
+static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerCopy(_Inout_ CSC_IContainer* CONST pThis, _In_ CONST CSC_IContainer* CONST pSrc)
 {
     CSC_DynamicArray* CONST pDynamicArray = (CSC_DynamicArray* CONST)CSC_DynamicArrayIContainerGetObjectPointer(pThis);
-    CONST CSC_DynamicArray* CONST pOtherDynamicArray = (CONST CSC_DynamicArray* CONST)CSC_DynamicArrayIContainerGetObjectPointer(pOther);
+    CONST CSC_DynamicArray* CONST pSrcDynamicArray = (CONST CSC_DynamicArray* CONST)CSC_DynamicArrayIContainerGetObjectPointer(pSrc);
 
-    if (!pDynamicArray || !pOtherDynamicArray)
+    if (!pDynamicArray || !pSrcDynamicArray)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
     else
     {
-        return CSC_DynamicArrayCopy(pDynamicArray, pOtherDynamicArray);
+        return CSC_DynamicArrayCopy(pDynamicArray, pSrcDynamicArray);
     }
 }
 
-static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerMove(_Inout_ CSC_IContainer* CONST pThis, _Inout_ CSC_IContainer* CONST pOther)
+static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerMove(_Inout_ CSC_IContainer* CONST pThis, _Inout_ CSC_IContainer* CONST pSrc)
 {
     CSC_DynamicArray* CONST pDynamicArray = (CSC_DynamicArray* CONST)CSC_DynamicArrayIContainerGetObjectPointer(pThis);
-    CSC_DynamicArray* CONST pOtherDynamicArray = (CSC_DynamicArray* CONST)CSC_DynamicArrayIContainerGetObjectPointer(pOther);
+    CSC_DynamicArray* CONST pSrcDynamicArray = (CSC_DynamicArray* CONST)CSC_DynamicArrayIContainerGetObjectPointer(pSrc);
 
-    if (!pDynamicArray || !pOtherDynamicArray)
+    if (!pDynamicArray || !pSrcDynamicArray)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
     else
     {
-        return CSC_DynamicArrayMove(pDynamicArray, pOtherDynamicArray);
+        return CSC_DynamicArrayMove(pDynamicArray, pSrcDynamicArray);
     }
 }
 
@@ -3130,7 +3444,13 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerSwapValues(_Inout_ CSC_ICo
 
     if (pDynamicArray->pNestedContainerVTable)
     {
-        status = CSC_DynamicArrayInitializeWithCopyImpl(&arrayBuffer, pDynamicArray, (CSC_BOOLEAN)FALSE);
+        if (!CSC_IAllocatorIsUsable(pDynamicArray->pIAllocator))
+        {
+            return CSC_STATUS_GENERAL_FAILURE;
+        }
+
+        CSC_DynamicArrayZeroMemory(&arrayBuffer);
+        status = CSC_DynamicArrayInitializeCopyImpl(&arrayBuffer, pDynamicArray, (CSC_BOOLEAN)FALSE);
 
         if (status != CSC_STATUS_SUCCESS)
         {
@@ -3157,6 +3477,7 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerSwapValues(_Inout_ CSC_ICo
             return CSC_STATUS_GENERAL_FAILURE;
         }
 
+        CSC_MemoryUtilsSetZeroMemory(pBuffer, arrayBuffer.elementSize);
         status = arrayBuffer.pNestedContainerVTable->pInitialize(pBuffer, arrayBuffer.pNestedContainerVTable->pGetElementSize(pSecondIContainer), arrayBuffer.pIAllocator);
 
         if (status != CSC_STATUS_SUCCESS)
@@ -3185,11 +3506,6 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayIContainerSwapValues(_Inout_ CSC_ICo
             }
 
             status = arrayBuffer.pNestedContainerVTable->pMove(pFirstIContainer, pBufferIContainer);
-
-            if (status != CSC_STATUS_SUCCESS)
-            {
-                break;
-            }
 
         } while (FALSE);
 
@@ -3229,7 +3545,7 @@ static CSC_PVOID CSCMETHOD CSC_DynamicArrayIContainerAccessElement(_In_ CONST CS
 
     if (!pDynamicArray)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3358,7 +3674,7 @@ static CSC_DynamicArray* CSCMETHOD CSC_DynamicArrayIIterableGetObjectPointer(_In
     }
     else
     {
-        return (CSC_DynamicArray*)((CONST CSC_BYTE* CONST)pThis - (CSC_SIZE_T)offsetof(CSC_DynamicArray, iterableInterface));
+        return (CSC_DynamicArray*)((CONST CSC_BYTE* CONST)pThis - CSC_OFFSETOF(CSC_DynamicArray, iterableInterface));
     }
 }
 
@@ -3366,7 +3682,7 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayIIterableRegisterIterator(_Inout_ CS
 {
     CSC_DynamicArray* CONST pDynamicArray = (CSC_DynamicArray* CONST)CSC_DynamicArrayIIterableGetObjectPointer(pThis);
 
-    if (!pIIterator || !pDynamicArray || CSC_DynamicArrayIsValid(pDynamicArray) != CSC_STATUS_SUCCESS)
+    if (!pIIterator || CSC_DynamicArrayIsValid(pDynamicArray) != CSC_STATUS_SUCCESS)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
@@ -3386,7 +3702,7 @@ static CSC_STATUS CSCMETHOD CSC_DynamicArrayIIterableUnregisterIterator(_Inout_ 
 {
     CSC_DynamicArray* CONST pDynamicArray = (CSC_DynamicArray* CONST)CSC_DynamicArrayIIterableGetObjectPointer(pThis);
 
-    if (!pDynamicArray || CSC_DynamicArrayIsValid(pDynamicArray) != CSC_STATUS_SUCCESS || !pDynamicArray->pIIterator || pDynamicArray->pIIterator != pIIterator)
+    if (CSC_DynamicArrayIsValid(pDynamicArray) != CSC_STATUS_SUCCESS || !pDynamicArray->pIIterator || pDynamicArray->pIIterator != pIIterator)
     {
         return CSC_STATUS_INVALID_PARAMETER;
     }
@@ -3403,7 +3719,7 @@ static CSC_PVOID CSCMETHOD CSC_DynamicArrayIIterableFirstElement(_In_ CONST CSC_
 
     if (!pDynamicArray)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3417,7 +3733,7 @@ static CSC_PVOID CSCMETHOD CSC_DynamicArrayIIterableNextElement(_In_ CONST CSC_I
 
     if (!pDynamicArray || currentIndex == CSC_CONTAINER_INVALID_INDEX)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3431,7 +3747,7 @@ static CSC_PVOID CSCMETHOD CSC_DynamicArrayIIterableLastElement(_In_ CONST CSC_I
 
     if (!pDynamicArray)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3445,7 +3761,7 @@ static CSC_PVOID CSCMETHOD CSC_DynamicArrayIIterablePreviousElement(_In_ CONST C
 
     if (!pDynamicArray || !currentIndex)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {
@@ -3459,7 +3775,7 @@ static CSC_PVOID CSCMETHOD CSC_DynamicArrayIIterableGetElementAt(_In_ CONST CSC_
 
     if (!pDynamicArray)
     {
-        return NULL;
+        return (CSC_PVOID)NULL;
     }
     else
     {

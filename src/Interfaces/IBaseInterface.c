@@ -9,7 +9,7 @@ CSC_PCVOID CSCMETHOD CSC_IBaseInterfaceGetInterface(_In_ CONST CSC_IBaseInterfac
 {
     if (!pThis || !pThis->pIBaseInterfaceVirtualTable || !pThis->pIBaseInterfaceVirtualTable->pGetInterface)
     {
-        return NULL;
+        return (CSC_PCVOID)NULL;
     }
     else
     {

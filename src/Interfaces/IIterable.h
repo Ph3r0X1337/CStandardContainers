@@ -13,10 +13,15 @@ The interface is usually invoked by an object that supports the IIterator interf
 Instead the dedicated methods of the objects that implement the IIterator interface should be used to traverse the IIterable object.
 */
 
+#ifndef CSC_FLAT_INCLUDE
 /* Include the current configuration of the library containing various type definitions and other things. */
 #include "../Configuration/Configuration.h"
 /* Include the IIterator interface as the IIterable interface requires working with IIterator. */
 #include "IIterator.h"
+#else
+#include "Configuration.h"
+#include "IIterator.h"
+#endif
 
 /* Predecleration of the CSC_IIterable type to be able to create the function pointer types for the methods that the interface implements. */
 struct S_CSC_IIterable;
@@ -69,14 +74,14 @@ CSC_STATUS CSCMETHOD CSC_IIterableUnregisterIterator(_Inout_ CSC_IIterable* CONS
 /* Should return a pointer to the requested element on success, otherwise a null pointer is returned. */
 CSC_PVOID CSCMETHOD CSC_IIterableFirstElement(_In_ CONST CSC_IIterable* CONST pThis);
 /* Calls the underlying method on the IIterable to retrieve the next element of the IIterable object, typically is invoked by an IIterator object. */
-/* The method needs the invoker to pass the current index aswell as a pointer to the current element of the iteration, so that the IIterable can find the next element if it exists. */
+/* The method needs the invoker to pass the current index as well as a pointer to the current element of the iteration, so that the IIterable can find the next element if it exists. */
 /* Should return a pointer to the requested element on success, otherwise a null pointer is returned. */
 CSC_PVOID CSCMETHOD CSC_IIterableNextElement(_In_ CONST CSC_IIterable* CONST pThis, _In_ CONST CSC_SIZE_T currentIndex, _In_ CONST CSC_PCVOID pCurrentElement);
 /* Calls the underlying method on the IIterable to retrieve the last element of the IIterable object, typically is invoked by an IIterator object. */
 /* Should return a pointer to the requested element on success, otherwise a null pointer is returned. */
 CSC_PVOID CSCMETHOD CSC_IIterableLastElement(_In_ CONST CSC_IIterable* CONST pThis);
 /* Calls the underlying method on the IIterable to retrieve the previous element of the IIterable object, typically is invoked by an IIterator object. */
-/* The method needs the invoker to pass the current index aswell as a pointer to the current element of the iteration, so that the IIterable can find the previous element if it exists. */
+/* The method needs the invoker to pass the current index as well as a pointer to the current element of the iteration, so that the IIterable can find the previous element if it exists. */
 /* Should return a pointer to the requested element on success, otherwise a null pointer is returned. */
 CSC_PVOID CSCMETHOD CSC_IIterablePreviousElement(_In_ CONST CSC_IIterable* CONST pThis, _In_ CONST CSC_SIZE_T currentIndex, _In_ CONST CSC_PCVOID pCurrentElement);
 
@@ -93,7 +98,7 @@ CSC_SIZE_T CSCMETHOD CSC_IIterableGetElementCount(_In_ CONST CSC_IIterable* CONS
 CSC_SIZE_T CSCMETHOD CSC_IIterableGetElementSize(_In_ CONST CSC_IIterable* CONST pThis);
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

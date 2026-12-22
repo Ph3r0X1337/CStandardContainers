@@ -11,7 +11,7 @@ Description:
 The StringUtils provide a small selection of helper functions to work with ANSI or UTF-16 strings.
 None of these helper functions perform any changes on the given data, they only provide information.
 
-The utilities provide options to query string length or for UTF-16 the length of a string in code units aswell.
+The utilities provide options to query string length or for UTF-16 the length of a string in code units as well.
 Furthermore they include comparison functions to perform a mostly memory based compare of two given strings.
 
 Specifically for UTF-16 strings there are also helper functions that help with identifying individual code units as a particular UTF-16 code point type.
@@ -23,12 +23,19 @@ Keep in mind that this library isn't aware of the endianness, hence any data tha
 must be converted to the native endianness before utilizing the functions provided by this library.
 */
 
+#ifndef CSC_FLAT_INCLUDE
 /* Include the current configuration of the library containing various type definitions and other things. */
 #include "../Configuration/Configuration.h"
+#else
+#include "Configuration.h"
+#endif
 
 /* Definition of invalid string length and invalid index into a string. */
 #define CSC_STRING_INVALID_LENGTH (CSC_SIZE_T)-1
 #define CSC_STRING_INVALID_INDEX CSC_STRING_INVALID_LENGTH
+
+/* Definition of the null terminator for C-style strings managed by the library. */
+#define CSC_STRING_NULL_TERMINATOR '\0'
 
 /* Definition of maximum string length for ANSI strings and UTF-16 strings as well as the maximum amount of code units for UTF-16 strings based on the data bus address width. */
 /* Architectures with an address width of 32 bits or more share the same restrictions in maximum size. */
@@ -83,7 +90,7 @@ CSC_BOOLEAN CSCAPI CSC_StringUtilsIsSurrogatePair(_In_ CONST CSC_WCHAR leading, 
 CSC_CodePointType CSCAPI CSC_StringUtilsGetCodePointType(_In_ CONST CSC_WCHAR wChar);
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

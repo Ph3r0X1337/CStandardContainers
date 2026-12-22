@@ -10,7 +10,7 @@ extern "C" {
 CSC_IAllocator* CSCAPI CSC_StandardAllocatorGetAllocator();
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif

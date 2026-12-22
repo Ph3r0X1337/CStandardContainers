@@ -29,16 +29,18 @@ caused by the elements potentially being scattered around memory as every elemen
 However, this issue can partially be mitigated through the use of a specialized allocator, which allocates the memory for the elements sequentially.
 
 To instantiate an instance of LinkedList, you must call one of the LinkedListInitialize* methods.
+Using the initialization methods requires passing a zeroed-out instance of the LinkedList type, which will be initialized by the initialization methods.
+A failure to do so might work but is considered undefined behaviour by the C standard, hence it is not recommended to do so.
 It is important to pass the IContainer virtual table pointer, if the LinkedList instance is supposed to store elements of the type of that container.
 If the elements supposed to be stored are of a POD type (plain old data, no nested resources), you should supply a null pointer for the virtual table pointer parameter.
 Keep in mind, that when using container nesting, it is mandatory to provide (a) valid element(s) for any methods that require element insertion.
 In contrast, when using the LinkedList to store POD elements, you can simply provide a null pointer as "default value", 
 in which case the memory of the inserted elements will simply be zeroed out.
 
-Once done using an instance of the LinkedList type, the CSC_LinkedListDestroy method should be used to invoke destruction of the object.
+Once done using an instance of the LinkedList type, the LinkedListDestroy method should be used to invoke destruction of the object.
 Keep in mind that invoking this method will destroy the LinkedList object, hence you must call one of the LinkedListInitialize* methods to use it again.
-If the LinkedList instance should be switched to storing a different type of elements, it is possible to utilize the CSC_LinkedListMove,
-CSC_LinkedListCopy or CSC_LinkedListCopyArray method to change the underlying element type and the contents of the container if needed.
+If the LinkedList instance should be switched to storing a different type of elements, it is possible to utilize the LinkedListMove,
+LinkedListCopy or LinkedListCopyArray method to change the underlying element type and the contents of the container if needed.
 
 The LinkedList type itself implements the IBaseInterface, the IContainer interface and the IIterable interface.
 The IBaseInterface must be implemented by the type as this is the foundation of the runtime-polymorphism built by the CSC library.
@@ -64,6 +66,7 @@ Be aware of dangling pointers due to operations on the container that cause real
 Hence always make sure to keep track of the operations that you are performing and use the *AccessElement method to update pointers if necessary.
 */
 
+#ifndef CSC_FLAT_INCLUDE
 /* Include the current configuration of the library containing various type definitions and other things. */
 #include "../../Configuration/Configuration.h"
 /* Include the IAllocator interface as the LinkedList needs access to the interface and its methods. */
@@ -76,6 +79,14 @@ Hence always make sure to keep track of the operations that you are performing a
 #include "../../Interfaces/IIterable.h"
 /* Include the IIterator interface as the LinkedList needs access to the interface and its methods. */
 #include "../../Interfaces/IIterator.h"
+#else
+#include "Configuration.h"
+#include "IAllocator.h"
+#include "IBaseInterface.h"
+#include "IContainer.h"
+#include "IIterable.h"
+#include "IIterator.h"
+#endif
 
 /* Definition of LLNode type. */
 typedef struct S_CSC_LLNode
@@ -100,6 +111,7 @@ typedef struct S_CSC_LinkedList
 } CSC_LinkedList;
 
 /* Basic initialization method, instantiating a LinkedList instance as an empty container. */
+/* It is mandatory to pass a zeroed-out instance of the LinkedList type, which will be initialized by the method. */
 /* Invoking an initialization method on an already initialized instance will fail, just like supplying an element size of zero or an element size bigger than supported. */
 /* The method will setup the internal metadata of the LinkedList instance, it will not allocate any memory as an empty container is requested. */
 /* Through the parameter circular, the LinkedList instance can be initialized in opened mode (FALSE) or closed mode (TRUE). */
@@ -107,25 +119,28 @@ typedef struct S_CSC_LinkedList
 /* If the element type is not a POD type, the elements must implement the same IContainer interface for resource management. */
 /* In such a use case (nested IContainer type) you must pass a pointer of the IContainer virtual table, which the elements will use. */
 /* This allows the container to perform runtime type checking for non-POD types. */
-CSC_STATUS CSCMETHOD CSC_LinkedListInitialize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_BOOLEAN circular, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
+CSC_STATUS CSCMETHOD CSC_LinkedListInitialize(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_BOOLEAN circular, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
 /* Initialization method, which instantiates a LinkedList instance as a container with numOfElements amount of elements. */
+/* It is mandatory to pass a zeroed-out instance of the LinkedList type, which will be initialized by the method. */
 /* All the elements are initialized to the default value, which is an optional parameter for POD types. */
 /* For POD types, passing a null pointer for the default value will result in the corresponding memory being zeroed. */
 /* For nested IContainer elements, passing a valid, initialized default value is mandatory, the same applies to the nested IContainer virtual table pointer parameter. */
-CSC_STATUS CSCMETHOD CSC_LinkedListInitializeWithSize(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_BOOLEAN circular, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
+CSC_STATUS CSCMETHOD CSC_LinkedListInitializeSize(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_BOOLEAN circular, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pDefaultValue, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
 /* Copy initialization method, which will perform a deep copy on the source object parameter. */
+/* It is mandatory to pass a zeroed-out instance of the LinkedList type, which will be initialized by the method. */
 /* This method will make the initialized object use the same IAllocator interface as the source object. */
-/* If this behaviour is not desired, you should consider using the basic initialization with the preferred IAllocator, and perform a copy with CSC_LinkedListCopy to preserve the IAllocator from initialization. */
-CSC_STATUS CSCMETHOD CSC_LinkedListInitializeWithCopy(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_LinkedList* CONST pThis, _In_ CONST CSC_LinkedList* CONST pSrc);
+/* If this behaviour is not desired, you should consider using the basic initialization with the preferred IAllocator, and perform a copy with LinkedListCopy to preserve the IAllocator from initialization. */
+CSC_STATUS CSCMETHOD CSC_LinkedListInitializeCopy(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_LinkedList* CONST pSrc);
 /* Initialization method, which instantiates a LinkedList instance as a container with numOfElements amount of elements. */
+/* It is mandatory to pass a zeroed-out instance of the LinkedList type, which will be initialized by the method. */
 /* This method works similar to the size based initialization, with the difference that instead of passing a default value, you can pass an array of values to initialize the elements. */
 /* Again it is possible to pass a null pointer for the pElements parameter for POD types, but for nested IContainer types supplying an array of numOfElements of initialized, valid objects is mandatory. */
 /* Just like in the other initialization methods it is mandatory to supply the nested IContainer virtual table pointer for non-POD types. */
-CSC_STATUS CSCMETHOD CSC_LinkedListInitializeWithArray(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_BOOLEAN circular, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_PCVOID pElements, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
+CSC_STATUS CSCMETHOD CSC_LinkedListInitializeArray(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_BOOLEAN circular, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_PCVOID pElements, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_opt_ CONST CSC_IContainerVirtualTable* CONST pNestedContainerVTable);
 
 /* Destructor method for the LinkedList type. */
 /* The method first destroys the elements, if they are of a non-POD type, then it frees the corresponding allocated memory per element and finally destroys the LinkedList instance itself. */
-/* Destruction will fail when used on uninitialized or already destroyed objects. */
+/* After successful destruction the instance is zeroed out and can be safely reused, destruction will fail when used on uninitialized or already destroyed objects. */
 CSC_STATUS CSCMETHOD CSC_LinkedListDestroy(_Inout_ CSC_LinkedList* CONST pThis);
 /* Method used to destroy all elements and free the corresponding allocated memory. */
 /* The type metadata is preserved, hence the object stays valid. */
@@ -134,7 +149,7 @@ CSC_STATUS CSCMETHOD CSC_LinkedListErase(_Inout_ CSC_LinkedList* CONST pThis);
 /* Method used to create a copy of another LinkedList instance, keeps the IAllocator but copies everything else from the source object, including the type metadata. */
 CSC_STATUS CSCMETHOD CSC_LinkedListCopy(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_LinkedList* CONST pSrc);
 /* Method used to move the data from another LinkedList instance to the current instance, keeps the IAllocator but moves everything else from the source object, including the type metadata. */
-/* The allocated data on the other instance gets erased (see CSC_LinkedListErase), everything else such as the IAllocator and the type metadata will be preserved. */
+/* The allocated data on the other instance gets erased (see LinkedListErase), everything else such as the IAllocator and the type metadata will be preserved. */
 CSC_STATUS CSCMETHOD CSC_LinkedListMove(_Inout_ CSC_LinkedList* CONST pThis, _Inout_ CSC_LinkedList* CONST pSrc);
 /* Method used to copy an array of elements in memory into the LinkedList instance, this method also updates the type metadata. */
 /* For POD types, passing the pElements parameter is optional, when passing a null pointer the memory of the new elements will simply be zeroed out. */
@@ -153,6 +168,11 @@ CSC_STATUS CSCMETHOD CSC_LinkedListFill(_Inout_ CSC_LinkedList* CONST pThis, _In
 /* For POD types, the provided value parameter is optional, passing a null pointer will result in all of the elements' memory in the range being zeroed out. */
 /* For non-POD types, it is mandatory to provide a pointer to an initialized, valid object. */
 CSC_STATUS CSCMETHOD CSC_LinkedListFillRange(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T firstIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pValue);
+/* Method used to replace a sequential range of elements in the LinkedList instance to the values of a supplied array of elements. */
+/* If the specified range goes out of bounds, the method will fail. */
+/* For POD types, passing the pElements parameter is optional, when passing a null pointer the memory of the new elements will simply be zeroed out. */
+/* For non-POD types using the IContainer interface passing an array of initialized, valid elements is mandatory. */
+CSC_STATUS CSCMETHOD CSC_LinkedListReplaceRange(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T firstIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements);
 
 /* Method used to insert a single element into the LinkedList instance at the given index. */
 /* Supplying an index out of bounds results in a failure, however an index equal to the element count is also valid, which leads to insertion at the back of the list. */
@@ -166,11 +186,11 @@ CSC_STATUS CSCMETHOD CSC_LinkedListInsertElement(_Inout_ CSC_LinkedList* CONST p
 CSC_STATUS CSCMETHOD CSC_LinkedListInsertRange(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements);
 /* Method used to copy and insert the elements of another LinkedList instance into the current LinkedList instance at the given index. */
 /* Supplying an index out of bounds results in a failure, however an index equal to the element count is also valid, which leads to insertion at the back of the list. */
-CSC_STATUS CSCMETHOD CSC_LinkedListInsertCopy(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_LinkedList* CONST pOther);
+CSC_STATUS CSCMETHOD CSC_LinkedListInsertCopy(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_LinkedList* CONST pSrc);
 /* Method used to move and insert the elements of another LinkedList instance into the current LinkedList instance at the given index. */
 /* The elements on the other instance get destroyed and corresponding memory is freed erased (see CSC_LinkedListErase), everything else such as the IAllocator and the type metadata will be preserved. */
 /* Supplying an index out of bounds results in a failure, however an index equal to the element count is also valid, which leads to insertion at the back of the list. */
-CSC_STATUS CSCMETHOD CSC_LinkedListInsertMove(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _Inout_ CSC_LinkedList* CONST pOther);
+CSC_STATUS CSCMETHOD CSC_LinkedListInsertMove(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _Inout_ CSC_LinkedList* CONST pSrc);
 
 /* Method used to remove a single element from the LinkedList instance at the given index. */
 /* Supplying an index out of bounds results in a failure. */
@@ -202,15 +222,33 @@ CSC_STATUS CSCMETHOD CSC_LinkedListPopElement(_Inout_ CSC_LinkedList* CONST pThi
 /* This difference is coupled to an increase in performance when in opened mode, as removing elements from the front of the list always operates on a time complexity of O(1). */
 CSC_STATUS CSCMETHOD CSC_LinkedListPopFront(_Inout_ CSC_LinkedList* CONST pThis, _When_(return == CSC_STATUS_SUCCESS, _Out_opt_) CONST CSC_PVOID pValue);
 
+/* Method used to insert an array of elements from memory at the back of the current LinkedList instance. */
+/* For POD types, passing the pElements parameter is optional, when passing a null pointer the memory of the new elements will simply be zeroed out. */
+/* For non-POD types using the IContainer interface passing an array of initialized, valid elements is mandatory. */
+/* Utilization of this method results in a time complexity of O(n) in opened mode, as insertion at the back of the list requires walking through all element nodes in this mode. */
+/* In closed mode, the time complexity collapses to O(1), as insertion at the back of the list is similar to insertion at the front of the list in this mode. */
+CSC_STATUS CSCMETHOD CSC_LinkedListAppendRange(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements);
 /* Method used to insert a copy of another instances elements at the back of the list of the current LinkedList instance. */
 /* Utilization of this method results in a time complexity of O(n) in opened mode, as insertion at the back of the list requires walking through all element nodes in this mode. */
 /* In closed mode, the time complexity collapses to O(1), as insertion at the back of the list is similar to insertion at the front of the list in this mode. */
-CSC_STATUS CSCMETHOD CSC_LinkedListAppendCopy(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_LinkedList* CONST pOther);
+CSC_STATUS CSCMETHOD CSC_LinkedListAppendCopy(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_LinkedList* CONST pSrc);
 /* Method used to move the elements of another instance to the current LinkedList instance, inserting them at the back of the current instances list. */
-/* The elements on the other instance get destroyed and corresponding memory is freed erased (see CSC_LinkedListErase), everything else such as the IAllocator and the type metadata will be preserved. */
+/* The elements on the other instance get destroyed and corresponding memory is freed erased (see LinkedListErase), everything else such as the IAllocator and the type metadata will be preserved. */
 /* Utilization of this method results in a time complexity of O(n) in opened mode, as insertion at the back of the list requires walking through all element nodes in this mode. */
 /* In closed mode, the time complexity collapses to O(1), as insertion at the back of the list is similar to insertion at the front of the list in this mode. */
-CSC_STATUS CSCMETHOD CSC_LinkedListAppendMove(_Inout_ CSC_LinkedList* CONST pThis, _Inout_ CSC_LinkedList* CONST pOther);
+CSC_STATUS CSCMETHOD CSC_LinkedListAppendMove(_Inout_ CSC_LinkedList* CONST pThis, _Inout_ CSC_LinkedList* CONST pSrc);
+/* Method used to insert an array of elements from memory at the front of the current LinkedList instance. */
+/* For POD types, passing the pElements parameter is optional, when passing a null pointer the memory of the new elements will simply be zeroed out. */
+/* For non-POD types using the IContainer interface passing an array of initialized, valid elements is mandatory. */
+/* Insertion at the front is coupled to an increase in performance when in opened mode, as insertion at the front of the list always operates on a time complexity of O(1). */
+CSC_STATUS CSCMETHOD CSC_LinkedListPrependRange(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements);
+/* Method used to insert a copy of another instances elements at the front of the list of the current LinkedList instance. */
+/* Insertion at the front is coupled to an increase in performance when in opened mode, as insertion at the front of the list always operates on a time complexity of O(1). */
+CSC_STATUS CSCMETHOD CSC_LinkedListPrependCopy(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_LinkedList* CONST pSrc);
+/* Method used to move the elements of another instance to the current LinkedList instance, inserting them at the back of the current instances list. */
+/* The elements on the other instance get destroyed and corresponding memory is freed erased (see CSC_LinkedListErase), everything else such as the IAllocator and the type metadata will be preserved. */
+/* Insertion at the front is coupled to an increase in performance when in opened mode, as insertion at the front of the list always operates on a time complexity of O(1). */
+CSC_STATUS CSCMETHOD CSC_LinkedListPrependMove(_Inout_ CSC_LinkedList* CONST pThis, _Inout_ CSC_LinkedList* CONST pSrc);
 
 /* Method used to move the head of the list forward by rotationCount amount of elements. */
 /* Be aware that moving the head of the list rebases indexing to the new head element (it becomes index 0), which will affect following index-based operations on the LinkedList instance. */
@@ -275,7 +313,7 @@ CSC_PVOID CSCMETHOD CSC_LinkedListBack(_In_ CONST CSC_LinkedList* CONST pThis);
 
 /* Method used to check whether the LinkedList instance is currently not holding any elements. */
 /* Keep in mind that the method returns a value of type CSC_STATUS, which shouldn't be interpreted as a boolean value. */
-/* If the instance is empty, the method will return CSC_STATUS_SUCCESS, whereas it will return CSC_STATUS_GENERAL failure, if the instance is holding any elements. */
+/* If the instance is empty, the method will return CSC_STATUS_SUCCESS, whereas it will return CSC_STATUS_GENERAL_FAILURE, if the instance is holding any elements. */
 /* When the supplied instance is invalid, the return value will be CSC_STATUS_INVALID_PARAMETER. */
 CSC_STATUS CSCMETHOD CSC_LinkedListIsEmpty(_In_ CONST CSC_LinkedList* CONST pThis);
 /* Method used to check whether the LinkedList instance is a valid, initialized instance. */
@@ -284,7 +322,7 @@ CSC_STATUS CSCMETHOD CSC_LinkedListIsEmpty(_In_ CONST CSC_LinkedList* CONST pThi
 CSC_STATUS CSCMETHOD CSC_LinkedListIsValid(_In_ CONST CSC_LinkedList* CONST pThis);
 /* Method used to check whether the LinkedList instance is currently operating in closed mode (circular) or not (opened mode, non-circular). */
 /* Keep in mind that the method returns a value of type CSC_STATUS, which shouldn't be interpreted as a boolean value. */
-/* If the instance is circular (closed mode), the method will return CSC_STATUS_SUCCESS, whereas it will return CSC_STATUS_GENERAL failure, if the instance is a non-circular LinkedList (opened mode). */
+/* If the instance is circular (closed mode), the method will return CSC_STATUS_SUCCESS, whereas it will return CSC_STATUS_GENERAL_FAILURE, if the instance is a non-circular LinkedList (opened mode). */
 /* When the supplied instance is invalid, the return value will be CSC_STATUS_INVALID_PARAMETER. */
 CSC_STATUS CSCMETHOD CSC_LinkedListIsCircular(_In_ CONST CSC_LinkedList* CONST pThis);
 
@@ -311,7 +349,7 @@ CSC_IContainer* CSCMETHOD CSC_LinkedListGetIContainer(_In_ CONST CSC_LinkedList*
 /* The IIterable interface pointer can further be used to treat the instance as a generic IIterable instance, such as when binding an iterator to the instance. */
 /* Supplying an invalid instance will result in the return of a null pointer. */
 CSC_IIterable* CSCMETHOD CSC_LinkedListGetIIterable(_In_ CONST CSC_LinkedList* CONST pThis);
-/* Method used to obtain the pointer to the IAllocator interface that the instance utilizes. */
+/* Method used to obtain the pointer to the IAllocator interface that the LinkedList instance utilizes. */
 /* Supplying an invalid instance will result in the return of a null pointer. */
 CSC_IAllocator* CSCMETHOD CSC_LinkedListGetIAllocator(_In_ CONST CSC_LinkedList* CONST pThis);
 /* Method used to query the pointer to the nested IContainer virtual table, which is part of the metadata to represent the underlying type. */
@@ -320,13 +358,13 @@ CSC_IAllocator* CSCMETHOD CSC_LinkedListGetIAllocator(_In_ CONST CSC_LinkedList*
 CONST CSC_IContainerVirtualTable* CSCMETHOD CSC_LinkedListGetNestedContainerVTable(_In_ CONST CSC_LinkedList* CONST pThis);
 
 /* Function used to obtain a pointer to the IContainer virtual table of the LinkedList type. */
-/* As this a function and not a method, a LinkedList instance is not required to query the pointer to the virtual table. */
+/* As this is a function and not a method, a LinkedList instance is not required to query the pointer to the virtual table. */
 /* Querying the pointer is necessary when using the LinkedList type as a nested container in another container. */
 /* Alternatively, a pointer to the IContainer interface of an existing LinkedList instance can also be used to obtain the pointer, through the IContainer interface. */
 CONST CSC_IContainerVirtualTable* CSCAPI CSC_LinkedListGetIContainerVTable();
 
 #ifdef __cplusplus
-};
+}
 #endif
 
 #endif
