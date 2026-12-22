@@ -131,8 +131,8 @@ typedef unsigned long long CSC_DATA_POINTER_TYPE;
 typedef CSC_DATA_POINTER_TYPE CSC_SIZE_T;
 
 /* Definition of types used to hold characters of ANSI, UCS-2 or UTF-16 strings. */
-typedef unsigned char CSC_CHAR;
-typedef unsigned short CSC_WCHAR;
+typedef char CSC_CHAR;
+typedef short CSC_WCHAR;
 
 /* Definition of fixed-size unsigned integer types corresponding to assembly instructions (x86-Style). */
 typedef unsigned char CSC_BYTE;
