@@ -82,7 +82,7 @@ static CSC_STATUS CSCAPI CSC_AStringValidateFormatFlags(_In_ CONST CSC_AStringFo
 static CSC_STATUS CSCAPI CSC_AStringBuildUIntSequence(_Inout_ CSC_DynamicArray* CONST pSequenceBuffer, _In_ CONST CSC_SIZE_T minimumWidth, _In_ CONST CSC_AStringFormatFlags formatFlags, _In_ CONST CSC_BOOLEAN sign, _In_ CONST CSC_UINT value);
 
 static CSC_STATUS CSCMETHOD CSC_AStringInitializeSequenceImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_IAllocator* CONST pIAllocator, _In_ CONST CSC_BOOLEAN validate);
-static CSC_STATUS CSCMETHOD CSC_AStringZeroMemory(_Out_ CSC_AString* CONST pThis);
+static CSC_STATUS CSCMETHOD CSC_AStringZeroMemory(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_AString* CONST pThis);
 static CSC_STATUS CSCMETHOD CSC_AStringAssignSequenceImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
 static CSC_STATUS CSCMETHOD CSC_AStringReplaceSequenceImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T replaceIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
 static CSC_STATUS CSCMETHOD CSC_AStringInsertSequenceImpl(_Inout_ CSC_AString* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_ CONST CSC_CHAR* CONST pSequence, _In_ CONST CSC_BOOLEAN validate);
@@ -408,7 +408,7 @@ CSC_STATUS CSCMETHOD CSC_AStringErase(_Inout_ CSC_AString* CONST pThis)
     return status;
 }
 
-static CSC_STATUS CSCMETHOD CSC_AStringZeroMemory(_Out_ CSC_AString* CONST pThis)
+static CSC_STATUS CSCMETHOD CSC_AStringZeroMemory(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_AString* CONST pThis)
 {
     if (!pThis)
     {

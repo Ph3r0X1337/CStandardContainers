@@ -36,10 +36,10 @@ CSC_STATUS CSCAPI CSC_MemoryUtilsCopyMemoryBasic(_When_(return == CSC_STATUS_SUC
 CSC_STATUS CSCAPI CSC_MemoryUtilsSetMemoryBasic(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _In_ CONST CSC_BYTE value, _In_ CONST CSC_SIZE_T size);
 /* Helper function for zeroing out contiguous memory at the destination and a given size byte-by-byte. */
 /* Returns CSC_STATUS_SUCCESS on success, otherwise an error code is returned. */
-CSC_STATUS CSCAPI CSC_MemoryUtilsSetZeroMemoryBasic(_Out_ CONST CSC_PVOID pDst, _In_ CONST CSC_SIZE_T size);
+CSC_STATUS CSCAPI CSC_MemoryUtilsSetZeroMemoryBasic(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _In_ CONST CSC_SIZE_T size);
 /* Helper function for setting the value of elements in contiguous memory at the destination and a given element count byte-by-byte. */
 /* Returns CSC_STATUS_SUCCESS on success, otherwise an error code is returned. */
-CSC_STATUS CSCAPI CSC_MemoryUtilsSetArrayValueBasic(_Out_ CONST CSC_PVOID pDst, _In_ CONST CSC_PCVOID pValue, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T elementCount);
+CSC_STATUS CSCAPI CSC_MemoryUtilsSetArrayValueBasic(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _In_ CONST CSC_PCVOID pValue, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T elementCount);
 
 /* Helper function for comparing the values of bytes in two locations with a given size byte-by-byte. */
 /* Returns CSC_STATUS_SUCCESS on success, otherwise an error code is returned. */
@@ -48,19 +48,19 @@ CSC_STATUS CSCAPI CSC_MemoryUtilsCompareMemoryBasic(_In_ CONST CSC_PCVOID pFirst
 /* Helper function for copying memory from a source to a destination and a given size. */
 /* Depending on configuration this function may take advantage of copying in larger chunks depending on the configuration. */
 /* Returns CSC_STATUS_SUCCESS on success, otherwise an error code is returned. */
-CSC_STATUS CSCAPI CSC_MemoryUtilsCopyMemory(_Out_ CONST CSC_PVOID pDst, _In_ CONST CSC_PCVOID pSrc, _In_ CONST CSC_SIZE_T size);
+CSC_STATUS CSCAPI CSC_MemoryUtilsCopyMemory(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _In_ CONST CSC_PCVOID pSrc, _In_ CONST CSC_SIZE_T size);
 /* Helper function for setting the value of bytes in contiguous memory at the destination and a given size. */
 /* Depending on configuration this function may take advantage of setting the value in larger chunks depending on the configuration. */
 /* Returns CSC_STATUS_SUCCESS on success, otherwise an error code is returned. */
-CSC_STATUS CSCAPI CSC_MemoryUtilsSetMemory(_Out_ CONST CSC_PVOID pDst, _In_ CONST CSC_BYTE value, _In_ CONST CSC_SIZE_T size);
+CSC_STATUS CSCAPI CSC_MemoryUtilsSetMemory(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _In_ CONST CSC_BYTE value, _In_ CONST CSC_SIZE_T size);
 /* Helper function for zeroing out contiguous memory at the destination and a given size. */
 /* Depending on configuration this function may take advantage of zeroing memory in larger chunks depending on the configuration. */
 /* Returns CSC_STATUS_SUCCESS on success, otherwise an error code is returned. */
-CSC_STATUS CSCAPI CSC_MemoryUtilsSetZeroMemory(_Out_ CONST CSC_PVOID pDst, _In_ CONST CSC_SIZE_T size);
+CSC_STATUS CSCAPI CSC_MemoryUtilsSetZeroMemory(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _In_ CONST CSC_SIZE_T size);
 /* Helper function for setting the value of elements in contiguous memory at the destination and a given element count. */
 /* Depending on configuration this function may take advantage of setting values in larger chunks depending on the configuration. */
 /* Returns CSC_STATUS_SUCCESS on success, otherwise an error code is returned. */
-CSC_STATUS CSCAPI CSC_MemoryUtilsSetArrayValue(_Out_ CONST CSC_PVOID pDst, _In_ CONST CSC_PCVOID pValue, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T elementCount);
+CSC_STATUS CSCAPI CSC_MemoryUtilsSetArrayValue(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _In_ CONST CSC_PCVOID pValue, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T elementCount);
 
 /* Helper function for comparing the values of bytes in two locations with a given size. */
 /* Depending on configuration this function may take advantage of comparing memory in larger chunks depending on the configuration. */
@@ -87,7 +87,7 @@ CSC_STATUS CSCAPI CSC_MemoryUtilsSwapValues256(_Inout_ CONST CSC_PVOID pFirst, _
 /* The function zeroes out the memory at the source after the value has been successfully copied to the destination. */
 /* Overlapping move operations are supported by the function. */
 /* Returns CSC_STATUS_SUCCESS on success, otherwise an error code is returned. */
-CSC_STATUS CSCAPI CSC_MemoryUtilsMoveValue(_Out_ CONST CSC_PVOID pDst, _Inout_ CONST CSC_PVOID pSrc, _In_ CONST CSC_SIZE_T size);
+CSC_STATUS CSCAPI CSC_MemoryUtilsMoveValue(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _Inout_ CONST CSC_PVOID pSrc, _In_ CONST CSC_SIZE_T size);
 
 #ifdef __cplusplus
 }

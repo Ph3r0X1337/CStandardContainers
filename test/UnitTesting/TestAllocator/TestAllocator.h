@@ -8,7 +8,7 @@ extern "C"
 
 #include <CStandardContainers.h>
 
-#define CSC_TEST_ALLOCATOR_COUNTDOWN_INFINITE (CSC_SIZE_T) - 1;
+#define CSC_TEST_ALLOCATOR_COUNTDOWN_INFINITE (CSC_SIZE_T)-1
 
 typedef struct S_CSC_TestAllocatorCountdownData
 {
@@ -18,20 +18,28 @@ typedef struct S_CSC_TestAllocatorCountdownData
 
 typedef struct S_CSC_TestAllocatorStatistics
 {
-    CSC_INT relativeAllocationCount;    /* Count of active allocation buffers, calling IAllocatorAlloc* increments the count, while the use of IAllocatorFree decrements it. */
-    CSC_UINT absoluteAllocationCount;   /* Count of invocations of the IAllocatorAlloc* calls that were made. */
-    CSC_UINT regularAllocationCount;    /* Count of invocations of the regular allocation (IAllocatorAlloc) calls that were made. */
-    CSC_UINT zeroAllocationCount;       /* Count of invocations of the zero allocation (IAllocatorAllocZero) calls that were made. */
-    CSC_UINT releaseCount;              /* Count of invocations of the free (IAllocatorFree) calls that were made. */
+    CSC_INT relativeAllocationCount;                    /* Count of active allocation buffers, calling IAllocatorAlloc* increments the count, while the use of IAllocatorFree decrements it. */
+    CSC_UINT absoluteAllocationCount;                   /* Count of invocations of the IAllocatorAlloc* calls that were made. */
+    CSC_UINT regularAllocationCount;                    /* Count of invocations of the regular allocation (IAllocatorAlloc) calls that were made. */
+    CSC_UINT zeroAllocationCount;                       /* Count of invocations of the zero allocation (IAllocatorAllocZero) calls that were made. */
+    CSC_UINT releaseCount;                              /* Count of invocations of the free (IAllocatorFree) calls that were made. */
+    CSC_UINT usableCount;                               /* Count of invocations of the usable (IAllocatorIsUsable) calls that were made. */
+    CSC_UINT regularAllocationFailureCount;             /* Count of failed invocations of the regular allocation (IAllocatorAlloc) calls that were made and were not impacted by the countdown. */
+    CSC_UINT zeroAllocationFailureCount;                /* Count of failed invocations of the zero allocation (IAllocatorAllocZero) calls that were made and were not impacted by the countdown. */
+    CSC_UINT releaseFailureCount;                       /* Count of failed invocations of the free (IAllocatorFree) calls that were made. */
+    CSC_UINT usableFailureCount;                        /* Count of failed invocations of the usable (IAllocatorIsUsable) calls that were made and were not impacted by the countdown. */
+    CSC_UINT simulatedRegularAllocationFailureCount;    /* Count of failed invocations of the regular allocation (IAllocatorAlloc) calls that were made and were simulated due to the countdown having reached zero. */
+    CSC_UINT simulatedZeroAllocationFailureCount;       /* Count of failed invocations of the zero allocation (IAllocatorAllocZero) calls that were made and were simulated due to the countdown having reached zero. */
+    CSC_UINT simulatedUsableFailureCount;               /* Count of failed invocations of the usable (IAllocatorIsUsable) calls that were made and were simulated due to the countdown having reached zero. */
 } CSC_TestAllocatorStatistics;
 
 typedef struct S_CSC_TestAllocator
 {
     CSC_IBaseInterface baseInterface;
     CSC_IAllocator allocatorInterface;
-    CONST CSC_IAllocator* pIAllocator;
     CSC_TestAllocatorCountdownData countdownData;
     CSC_TestAllocatorStatistics statistics;
+    CONST CSC_IAllocator* pIAllocator;
     CSC_BOOLEAN initialized;
 } CSC_TestAllocator;
 

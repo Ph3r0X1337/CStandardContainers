@@ -28,7 +28,7 @@ static CONST CSC_BasicIteratorVirtualTable g_basicIteratorVirtualTable =
     }
 };
 
-static CSC_STATUS CSCMETHOD CSC_BasicIteratorZeroMemory(_Out_ CSC_BasicIterator* CONST pThis)
+static CSC_STATUS CSCMETHOD CSC_BasicIteratorZeroMemory(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_BasicIterator* CONST pThis)
 {
     if (!pThis)
     {

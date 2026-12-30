@@ -108,12 +108,12 @@ CSC_STATUS CSCAPI CSC_MemoryUtilsSetMemoryBasic(_When_(return == CSC_STATUS_SUCC
     return CSC_MemoryUtilsMemSetBasic(pDst, value, size);
 }
 
-CSC_STATUS CSCAPI CSC_MemoryUtilsSetZeroMemoryBasic(_Out_ CONST CSC_PVOID pDst, _In_ CONST CSC_SIZE_T size)
+CSC_STATUS CSCAPI CSC_MemoryUtilsSetZeroMemoryBasic(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _In_ CONST CSC_SIZE_T size)
 {
     return CSC_MemoryUtilsMemSetBasic(pDst, (CSC_BYTE)0, size);
 }
 
-CSC_STATUS CSCAPI CSC_MemoryUtilsSetArrayValueBasic(_Out_ CONST CSC_PVOID pDst, _In_ CONST CSC_PCVOID pValue, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T elementCount)
+CSC_STATUS CSCAPI CSC_MemoryUtilsSetArrayValueBasic(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _In_ CONST CSC_PCVOID pValue, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T elementCount)
 {
     CSC_STATUS status;
     CSC_SIZE_T iterator;
@@ -1136,7 +1136,7 @@ static CSC_STATUS CSCAPI CSC_MemoryUtilsCompareMemoryNonRecursive(_In_ CONST CSC
 #endif
 
 
-CSC_STATUS CSCAPI CSC_MemoryUtilsCopyMemory(_Out_ CONST CSC_PVOID pDst, _In_ CONST CSC_PCVOID pSrc, _In_ CONST CSC_SIZE_T size)
+CSC_STATUS CSCAPI CSC_MemoryUtilsCopyMemory(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _In_ CONST CSC_PCVOID pSrc, _In_ CONST CSC_SIZE_T size)
 {
     if (!pDst || !pSrc)
     {
@@ -1175,7 +1175,7 @@ CSC_STATUS CSCAPI CSC_MemoryUtilsCopyMemory(_Out_ CONST CSC_PVOID pDst, _In_ CON
 #endif
 }
 
-CSC_STATUS CSCAPI CSC_MemoryUtilsSetMemory(_Out_ CONST CSC_PVOID pDst, _In_ CONST CSC_BYTE value, _In_ CONST CSC_SIZE_T size)
+CSC_STATUS CSCAPI CSC_MemoryUtilsSetMemory(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _In_ CONST CSC_BYTE value, _In_ CONST CSC_SIZE_T size)
 {
     if (!pDst)
     {
@@ -1214,7 +1214,7 @@ CSC_STATUS CSCAPI CSC_MemoryUtilsSetMemory(_Out_ CONST CSC_PVOID pDst, _In_ CONS
 #endif
 }
 
-CSC_STATUS CSCAPI CSC_MemoryUtilsSetZeroMemory(_Out_ CONST CSC_PVOID pDst, _In_ CONST CSC_SIZE_T size)
+CSC_STATUS CSCAPI CSC_MemoryUtilsSetZeroMemory(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _In_ CONST CSC_SIZE_T size)
 {
     if (!pDst)
     {
@@ -1226,7 +1226,7 @@ CSC_STATUS CSCAPI CSC_MemoryUtilsSetZeroMemory(_Out_ CONST CSC_PVOID pDst, _In_ 
     }
 }
 
-CSC_STATUS CSCAPI CSC_MemoryUtilsSetArrayValue(_Out_ CONST CSC_PVOID pDst, _In_ CONST CSC_PCVOID pValue, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T elementCount)
+CSC_STATUS CSCAPI CSC_MemoryUtilsSetArrayValue(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _In_ CONST CSC_PCVOID pValue, _In_ CONST CSC_SIZE_T elementSize, _In_ CONST CSC_SIZE_T elementCount)
 {
     CSC_STATUS status;
     CSC_SIZE_T iterator;
@@ -1396,7 +1396,7 @@ CSC_STATUS CSCAPI CSC_MemoryUtilsSwapValues256(_Inout_ CONST CSC_PVOID pFirst, _
     return CSC_MemoryUtilsCopyMemory(pSecond, (CSC_PCVOID)buffer, size);
 }
 
-CSC_STATUS CSCAPI CSC_MemoryUtilsMoveValue(_Out_ CONST CSC_PVOID pDst, _Inout_ CONST CSC_PVOID pSrc, _In_ CONST CSC_SIZE_T size)
+CSC_STATUS CSCAPI CSC_MemoryUtilsMoveValue(_When_(return == CSC_STATUS_SUCCESS, _Out_) CONST CSC_PVOID pDst, _Inout_ CONST CSC_PVOID pSrc, _In_ CONST CSC_SIZE_T size)
 {
     CSC_STATUS status;
 #if CSC_MEMORY_UTILS_USE_POINTER_RELATION == FALSE

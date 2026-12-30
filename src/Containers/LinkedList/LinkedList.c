@@ -87,7 +87,7 @@ static CONST CSC_LinkedListVirtualTable g_linkedListVirtualTable =
 };
 
 
-static CSC_STATUS CSCMETHOD CSC_LinkedListZeroMemory(_Out_ CSC_LinkedList* CONST pThis);
+static CSC_STATUS CSCMETHOD CSC_LinkedListZeroMemory(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_LinkedList* CONST pThis);
 static CSC_STATUS CSCMETHOD CSC_LinkedListCopyImpl(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_LinkedList* CONST pSrc);
 static CSC_STATUS CSCMETHOD CSC_LinkedListFillImpl(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pValue);
 static CSC_STATUS CSCMETHOD CSC_LinkedListInsertRangeImpl(_Inout_ CSC_LinkedList* CONST pThis, _In_ CONST CSC_SIZE_T insertIndex, _In_ CONST CSC_SIZE_T numOfElements, _In_opt_ CONST CSC_PCVOID pElements);
@@ -325,7 +325,7 @@ CSC_STATUS CSCMETHOD CSC_LinkedListErase(_Inout_ CSC_LinkedList* CONST pThis)
     return CSC_STATUS_SUCCESS;
 }
 
-static CSC_STATUS CSCMETHOD CSC_LinkedListZeroMemory(_Out_ CSC_LinkedList* CONST pThis)
+static CSC_STATUS CSCMETHOD CSC_LinkedListZeroMemory(_When_(return == CSC_STATUS_SUCCESS, _Out_) CSC_LinkedList* CONST pThis)
 {
     if (!pThis)
     {
